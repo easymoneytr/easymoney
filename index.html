@@ -696,6 +696,10 @@ alter table sponsor_requests disable row level security;</textarea>
         const STORAGE_KEY = 'easy_money_live_state_v4';
         const SB_CONFIG_KEY = 'easy_money_sb_config';
 
+        // Gömülü Canlı Supabase Veritabanı Bilgileri
+        const DEFAULT_SB_URL = 'https://xevrntrxdtsvduduexge.supabase.co';
+        const DEFAULT_SB_KEY = 'sb_publishable_xFOuVN72IHmda7Tv7s7_DQ_Tbxy7cBx';
+
         let supabaseClient = null;
         let authMode = 'login';
         let currentAd = null;
@@ -762,9 +766,16 @@ alter table sponsor_requests disable row level security;</textarea>
         // Supabase İstemcisini Başlatma
         function initSupabase() {
             try {
+                let url = DEFAULT_SB_URL;
+                let key = DEFAULT_SB_KEY;
                 const raw = localStorage.getItem(SB_CONFIG_KEY);
-                if (!raw) return false;
-                const { url, key } = JSON.parse(raw);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.url && parsed.key) {
+                        url = parsed.url;
+                        key = parsed.key;
+                    }
+                }
                 if (url && key && window.supabase) {
                     supabaseClient = window.supabase.createClient(url, key);
                     return true;
@@ -1447,11 +1458,14 @@ alter table sponsor_requests disable row level security;</textarea>
                 const badge = document.getElementById('db-connection-badge');
                 if (rawSb) {
                     const parsedSb = JSON.parse(rawSb);
-                    document.getElementById('sb-url-input').value = parsedSb.url || '';
-                    document.getElementById('sb-key-input').value = parsedSb.key || '';
-                    badge.textContent = 'Bulut Bağlı (Canlı)';
-                    badge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                    document.getElementById('sb-url-input').value = parsedSb.url || DEFAULT_SB_URL;
+                    document.getElementById('sb-key-input').value = parsedSb.key || DEFAULT_SB_KEY;
+                } else {
+                    document.getElementById('sb-url-input').value = DEFAULT_SB_URL;
+                    document.getElementById('sb-key-input').value = DEFAULT_SB_KEY;
                 }
+                badge.textContent = 'Bulut Bağlı (Canlı)';
+                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
             } catch (e) {}
 
             const listEl = document.getElementById('admin-withdrawals-list');
