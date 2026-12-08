@@ -212,9 +212,9 @@
             <div id="offerwall-container" class="rounded-xl bg-zinc-950 border border-zinc-800/90 overflow-hidden"></div>
         </section>
 
-        <!-- Adsterra Sponsorlu Banner Alanı -->
-        <section id="adsterra-banner-section" class="rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4 flex flex-col items-center justify-center gap-2">
-            <span class="text-[10px] uppercase tracking-wider text-zinc-500">Sponsorlu Reklam Ağı</span>
+        <!-- İsteğe Bağlı Sponsorlu Banner Alanı (Yönetici Panelinden Eklenirse Görünür) -->
+        <section id="adsterra-banner-section" class="hidden rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4 flex flex-col items-center justify-center gap-2">
+            <span class="text-[10px] uppercase tracking-wider text-zinc-500">Sponsorlu Banner Alanı</span>
             <div id="adsterra-banner-container" class="w-full flex justify-center items-center min-h-[64px] overflow-x-auto"></div>
         </section>
 
@@ -289,9 +289,6 @@
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     </a>
                 </div>
-
-                <!-- Modal İçi Adsterra Reklam Gösterim Alanı -->
-                <div id="modal-adsterra-slot" class="w-full flex justify-center items-center overflow-x-auto"></div>
 
                 <!-- İlerleme Çubuğu ve Sayaç -->
                 <div class="space-y-2">
@@ -501,15 +498,15 @@
                     </div>
                 </div>
 
-                <!-- Sekme 2: Reklam & Offerwall & Adsterra Ayarları -->
+                <!-- Sekme 2: Reklam & Offerwall Ayarları -->
                 <div id="admin-panel-ads" class="hidden space-y-6">
                     <!-- Offerwall URL Bağlantıları -->
                     <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
                         <h4 class="text-sm font-bold text-amber-400">1. Offerwall & Akıllı Görev Duvarı Ayarları</h4>
-                        <p class="text-xs text-zinc-400">Adsterra Direct Link adresinizi veya harici Offerwall ağlarından (Monlix, TimeWall, Bitcotasks, AdGate) aldığınız URL'leri aşağıya kaydedin.</p>
+                        <p class="text-xs text-zinc-400">Kendi sponsor bağlantınızı veya harici Offerwall ağlarından (Monlix, TimeWall, Bitcotasks, AdGate) aldığınız temiz URL'leri aşağıya kaydedin.</p>
                         <div class="space-y-2">
-                            <label class="block text-[11px] text-zinc-400">Adsterra Direct Link (Akıllı Görev Duvarı Hedef URL)</label>
-                            <input id="admin-adsterra-direct-url" type="url" placeholder="https://bicea.org/..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
+                            <label class="block text-[11px] text-zinc-400">Akıllı Görev Duvarı Varsayılan Sponsor Hedef URL</label>
+                            <input id="admin-adsterra-direct-url" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
@@ -524,12 +521,12 @@
                         <button onclick="saveOfferwallUrl()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs cursor-pointer">Offerwall Bağlantılarını Kaydet</button>
                     </div>
 
-                    <!-- Adsterra Banner / Script Kodu -->
+                    <!-- İsteğe Bağlı Banner Kodu -->
                     <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
-                        <h4 class="text-sm font-bold text-sky-400">1B. Adsterra Banner / Social Bar Script Kodu</h4>
-                        <p class="text-xs text-zinc-400">Adsterra panelinden aldığınız <code>&lt;script&gt;...&lt;/script&gt;</code> reklam kodunu buraya yapıştırın.</p>
-                        <textarea id="admin-adsterra-code" rows="4" placeholder="<script>...</script>" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 focus:outline-none focus:border-sky-500"></textarea>
-                        <button onclick="saveAdsterraCode()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs cursor-pointer">Adsterra Kodunu Yayınla</button>
+                        <h4 class="text-sm font-bold text-sky-400">1B. Özel Sponsor Banner Kodu (İsteğe Bağlı)</h4>
+                        <p class="text-xs text-zinc-400">Yalnızca güvenli reklam ağlarından aldığınız banner kodunu ekleyebilirsiniz (boş bırakıldığında banner alanı gizlenir).</p>
+                        <textarea id="admin-adsterra-code" rows="3" placeholder="Boş bırakılırsa banner gizlenir..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 focus:outline-none focus:border-sky-500"></textarea>
+                        <button onclick="saveAdsterraCode()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs cursor-pointer">Banner Ayarını Kaydet</button>
                     </div>
 
                     <!-- Yeni Video Reklam Ekleme -->
@@ -541,7 +538,7 @@
                             <input id="new-ad-duration" type="number" min="5" max="120" required placeholder="Süre (Saniye, örn: 15)" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                             <input id="new-ad-reward" type="number" step="0.05" min="0.10" required placeholder="Kullanıcı Ödülü (₺, örn: 1.50)" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         </div>
-                        <input id="new-ad-video-url" type="url" placeholder="Video URL (MP4 veya YouTube linki — boş bırakılırsa otomatik farklı video atanır)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <input id="new-ad-video-url" type="url" placeholder="Video URL (YouTube veya MP4 linki — boş bırakılırsa otomatik farklı HD video atanır)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <input id="new-ad-url" type="url" required placeholder="Hedef Web Sitesi URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <input id="new-ad-desc" type="text" required placeholder="Kısa tanıtım açıklaması" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
@@ -633,19 +630,19 @@ alter table sponsor_requests disable row level security;</pre>
          UYGULAMA MANTIĞI VE STATE YÖNETİMİ
     ====================================================================== -->
     <script>
-        // Her Reklam İçin Birbirinden Tamamen Farklı, Yüksek Hızlı CDN Video Havuzu
+        // Her Reklam İçin Birbirinden Tamamen Farklı, Kesintisiz HD YouTube Tanıtım Video Havuzu
         const DISTINCT_VIDEO_POOL = [
-            'https://assets.mixkit.co/videos/preview/mixkit-business-man-working-on-his-laptop-in-a-modern-office-4834-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-gamer-playing-video-games-in-a-dark-room-43536-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-server-room-with-blinking-lights-28718-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-woman-shopping-online-with-a-credit-card-at-home-4822-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-students-studying-together-in-a-library-4729-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-person-paying-with-a-credit-card-on-a-smartphone-4826-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-couple-watching-a-movie-at-home-with-popcorn-4754-large.mp4',
-            'https://assets.mixkit.co/videos/preview/mixkit-delivery-person-handing-a-package-to-a-customer-4815-large.mp4'
+            'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+            'https://www.youtube.com/watch?v=LXb3EKWsInQ',
+            'https://www.youtube.com/watch?v=ysz5S6PUM-U',
+            'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+            'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+            'https://www.youtube.com/watch?v=ScMzIvxBSi4',
+            'https://www.youtube.com/watch?v=tO01J-M3g0U',
+            'https://www.youtube.com/watch?v=Bey4XXJAqS8'
         ];
 
-        // Genişletilmiş Sponsorlu Video Reklam Havuzu (Her Biri Farklı Videolu)
+        // Genişletilmiş Sponsorlu Video Reklam Havuzu (Bahis Reklamları Temizlendi, Her Biri Farklı Videolu)
         const DEFAULT_ADS = [
             {
                 id: 'ad-1',
@@ -656,19 +653,19 @@ alter table sponsor_requests disable row level security;</pre>
                 reward: 1.50,
                 headline: 'Yeni Nesil Dijital Varlık Platformu ile Tanışın!',
                 description: 'Sıfır komisyon avantajı ve anında TL yatırma/çekme hızıyla güvenli işlem deneyimi.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://www.binance.com/tr',
                 videoUrl: DISTINCT_VIDEO_POOL[0]
             },
             {
                 id: 'ad-2',
-                title: 'Yeni Mobil Strateji Oyunu Fragmanı',
+                title: 'Yeni Nesil Strateji Oyunu Fragmanı',
                 sponsor: 'ApexGames Studio',
                 category: 'Oyun & Eğlence',
                 duration: 20,
                 reward: 2.25,
                 headline: 'İmparatorluğunu Kur, Çevrimiçi Turnuvalara Katıl!',
                 description: 'Ücretsiz indir, başlangıç paketini al ve küresel sıralamada yerini kap.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://store.steampowered.com',
                 videoUrl: DISTINCT_VIDEO_POOL[1]
             },
             {
@@ -680,7 +677,7 @@ alter table sponsor_requests disable row level security;</pre>
                 reward: 1.10,
                 headline: 'Tüm Cihazlarınızda %100 Şifreli İnternet Özgürlüğü',
                 description: 'Tek hesapla 5 cihazda yüksek hızlı VPN ve 2 TB şifreli bulut yedekleme.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://protonvpn.com',
                 videoUrl: DISTINCT_VIDEO_POOL[2]
             },
             {
@@ -692,7 +689,7 @@ alter table sponsor_requests disable row level security;</pre>
                 reward: 1.65,
                 headline: 'Sezonun En Çok Satan Akıllı Cihazlarında %40 Fırsat',
                 description: 'Aynı gün kargo ve 12 aya varan taksit avantajıyla hemen inceleyin.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://www.amazon.com.tr',
                 videoUrl: DISTINCT_VIDEO_POOL[3]
             },
             {
@@ -704,7 +701,7 @@ alter table sponsor_requests disable row level security;</pre>
                 reward: 2.00,
                 headline: 'Canlı Derslerle 3 Ayda Akıcı İngilizce Konuşun',
                 description: 'Ücretsiz seviye tespit sınavına katılın ve ilk dersinizi hediye kazanın.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://www.udemy.com',
                 videoUrl: DISTINCT_VIDEO_POOL[4]
             },
             {
@@ -716,19 +713,19 @@ alter table sponsor_requests disable row level security;</pre>
                 reward: 1.45,
                 headline: 'Tüm Online Harcamalarınızda Anında %10 Nakit İade',
                 description: 'Aidatsız dijital kartınızı saniyeler içinde oluşturun, harcadıkça kazanın.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://www.wise.com',
                 videoUrl: DISTINCT_VIDEO_POOL[5]
             },
             {
                 id: 'ad-7',
-                title: '4K Film, Dizi ve Canlı Spor Platformu',
+                title: '4K Film, Dizi ve Belgesel Platformu',
                 sponsor: 'StreamBox Plus',
                 category: 'Medya & Yayın',
                 duration: 16,
                 reward: 1.75,
                 headline: 'İlk 14 Gün Ücretsiz Deneme ile Sınırsız Eğlence',
                 description: 'Reklamsız 4K Ultra HD kalitesinde binlerce yerli ve yabancı yapım cebinizde.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://www.youtube.com',
                 videoUrl: DISTINCT_VIDEO_POOL[6]
             },
             {
@@ -740,19 +737,19 @@ alter table sponsor_requests disable row level security;</pre>
                 reward: 1.25,
                 headline: 'İlk Siparişinize Özel ₺150 İndirim Kodu',
                 description: 'Dakikalar içinde kapınızda teslimat ve günlük taze ürün fırsatları.',
-                targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
+                targetUrl: 'https://www.getir.com',
                 videoUrl: DISTINCT_VIDEO_POOL[7]
             }
         ];
 
-        // Akıllı Görev Duvarı (Smart Offerwall) Görevleri (Her Biri Farklı Videolu)
+        // Akıllı Görev Duvarı (Smart Offerwall) Görevleri
         const SMART_OFFERWALL_TASKS = [
             {
                 id: 'ow-task-1',
                 provider: 'Sponsor Ağı #1',
                 badge: 'Hızlı Onay',
                 title: 'Partner Kampanya Sayfasını Ziyaret Et & İncele',
-                description: 'Sponsor bağlantısını yeni sekmede açın ve sayfayı 15 saniye boyunca inceleyin.',
+                description: 'Sponsor bağlantısını yeni sekmede açın ve tanıtım videosunu 15 saniye boyunca inceleyin.',
                 reward: 1.85,
                 duration: 15,
                 videoUrl: DISTINCT_VIDEO_POOL[3]
@@ -762,7 +759,7 @@ alter table sponsor_requests disable row level security;</pre>
                 provider: 'Sponsor Ağı #2',
                 badge: 'Yüksek Ödül',
                 title: 'Günün Öne Çıkan Uygulama / Ürün Teklifi',
-                description: 'Reklamveren tanıtım sayfasına göz atın ve geri sayım tamamlandığında ödülünüzü alın.',
+                description: 'Reklamveren tanıtımına göz atın ve geri sayım tamamlandığında ödülünüzü alın.',
                 reward: 2.50,
                 duration: 20,
                 videoUrl: DISTINCT_VIDEO_POOL[1]
@@ -800,7 +797,7 @@ alter table sponsor_requests disable row level security;</pre>
             offerwallUrl2: '',
             adsterraDirectUrl: '',
             activeOfferwallTab: 'smart-wall',
-            adsterraCode: '<script>atOptions = {"key" : "67180894a120891e1cd8e2a358d9254d","format" : "iframe","height" : 60,"width" : 468,"params" : {}};</scr' + 'ipt><script data-cfasync="false" src="https://bicea.org/22/67180894a120891e1cd8e2a358d9254d"></scr' + 'ipt>',
+            adsterraCode: '',
             ads: [...DEFAULT_ADS],
             watchedAdIds: [],
             sponsorRequests: [],
@@ -815,6 +812,7 @@ alter table sponsor_requests disable row level security;</pre>
         let currentAd = null;
         let adTimerInterval = null;
         let remainingSeconds = 0;
+        let isYtMuted = true;
 
         // =====================================================================
         // BULUT VERİTABANI (SUPABASE) BAŞLATMA & SENKRONİZASYON
@@ -890,9 +888,13 @@ alter table sponsor_requests disable row level security;</pre>
                 if (adsData && adsData.length > 0) {
                     appState.ads = adsData.map((a, idx) => {
                         const rawUrl = a.video_url || '';
-                        const safeVideoUrl = (!rawUrl || rawUrl.includes('commondatastorage.googleapis.com'))
+                        const needsUpgrade = !rawUrl || rawUrl.includes('commondatastorage.googleapis.com') || rawUrl.includes('mixkit.co') || rawUrl.includes('mozilla.net');
+                        const safeVideoUrl = needsUpgrade
                             ? DISTINCT_VIDEO_POOL[idx % DISTINCT_VIDEO_POOL.length]
                             : rawUrl;
+                        const safeTargetUrl = (!a.target_url || a.target_url.includes('bicea.org'))
+                            ? 'https://www.google.com'
+                            : a.target_url;
                         return {
                             id: a.id,
                             title: a.title,
@@ -902,7 +904,7 @@ alter table sponsor_requests disable row level security;</pre>
                             reward: Number(a.reward),
                             headline: a.headline,
                             description: a.description,
-                            targetUrl: a.target_url,
+                            targetUrl: safeTargetUrl,
                             videoUrl: safeVideoUrl
                         };
                     });
@@ -952,7 +954,7 @@ alter table sponsor_requests disable row level security;</pre>
             }
         }
 
-        // Yerel Depolamadan Yükle & Kaydet (Eski Bozuk Google Video Linklerini Otomatik Yeniler)
+        // Yerel Depolamadan Yükle & Eski Video / Bahis Reklamı Kalıntılarını Temizle
         function loadState() {
             try {
                 const saved = localStorage.getItem('easymoney_platform_v2');
@@ -963,16 +965,28 @@ alter table sponsor_requests disable row level security;</pre>
                         appState.watchedAdIds = [];
                     }
 
-                    // Eski Google örnek video URL'lerini yeni farklı CDN videolarıyla değiştir
+                    // Bahis/Adsterra script kodlarını temizle
+                    if (appState.adsterraCode && appState.adsterraCode.includes('67180894a120891e1cd8e2a358d9254d')) {
+                        appState.adsterraCode = '';
+                    }
+                    if (appState.adsterraDirectUrl && appState.adsterraDirectUrl.includes('bicea.org')) {
+                        appState.adsterraDirectUrl = '';
+                    }
+
+                    // Eski MP4 / gül videosu linklerini ve bicea.org linklerini yeni güvenli HD YouTube videolarıyla değiştir
                     appState.ads = (appState.ads || []).map((ad, index) => {
                         const defMatch = DEFAULT_ADS.find(d => d.id === ad.id);
-                        if (!ad.videoUrl || ad.videoUrl.includes('commondatastorage.googleapis.com')) {
-                            return {
-                                ...ad,
-                                videoUrl: defMatch ? defMatch.videoUrl : DISTINCT_VIDEO_POOL[index % DISTINCT_VIDEO_POOL.length]
-                            };
-                        }
-                        return ad;
+                        const hasOldVideo = !ad.videoUrl || ad.videoUrl.includes('commondatastorage.googleapis.com') || ad.videoUrl.includes('mixkit.co') || ad.videoUrl.includes('mozilla.net');
+                        const hasOldTarget = !ad.targetUrl || ad.targetUrl.includes('bicea.org');
+                        return {
+                            ...ad,
+                            videoUrl: hasOldVideo
+                                ? (defMatch ? defMatch.videoUrl : DISTINCT_VIDEO_POOL[index % DISTINCT_VIDEO_POOL.length])
+                                : ad.videoUrl,
+                            targetUrl: hasOldTarget
+                                ? (defMatch ? defMatch.targetUrl : 'https://www.google.com')
+                                : ad.targetUrl
+                        };
                     });
 
                     const existingIds = new Set(appState.ads.map(a => a.id));
@@ -1235,7 +1249,7 @@ alter table sponsor_requests disable row level security;</pre>
             const task = SMART_OFFERWALL_TASKS.find(t => t.id === taskId);
             if (!task) return;
 
-            const targetLink = appState.adsterraDirectUrl || 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d';
+            const targetLink = appState.adsterraDirectUrl || 'https://www.google.com';
             currentAd = {
                 id: task.id,
                 title: task.title,
@@ -1259,14 +1273,13 @@ alter table sponsor_requests disable row level security;</pre>
             const visitBtn = document.getElementById('watch-ad-visit-btn');
             visitBtn.href = targetLink;
 
+            isYtMuted = true;
+            const muteBtn = document.getElementById('watch-mute-btn');
+            if (muteBtn) muteBtn.innerHTML = `<i data-lucide="volume-x" class="w-3.5 h-3.5"></i> Sesi Aç`;
+
             const playerContainer = document.getElementById('watch-video-player-container');
             playerContainer.innerHTML = buildVideoPlayerHtml(currentAd);
             initAdVideoPlayback();
-
-            const modalAdsterraSlot = document.getElementById('modal-adsterra-slot');
-            if (modalAdsterraSlot && appState.adsterraCode) {
-                injectExecutableScripts(modalAdsterraSlot, appState.adsterraCode);
-            }
 
             remainingSeconds = task.duration;
             const totalDuration = task.duration;
@@ -1342,24 +1355,28 @@ alter table sponsor_requests disable row level security;</pre>
             }
         }
 
-        function getYouTubeEmbedUrl(url) {
+        function getYouTubeEmbedUrl(url, muted = true) {
             if (!url) return null;
             const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
             const match = url.match(regExp);
-            return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1` : null;
+            const muteParam = muted ? '1' : '0';
+            return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=${muteParam}&controls=0&rel=0&playsinline=1&loop=1&playlist=${match[1]}` : null;
         }
 
         function buildVideoPlayerHtml(ad) {
-            const ytEmbed = getYouTubeEmbedUrl(ad.videoUrl);
-            if (ytEmbed) {
-                return `<iframe src="${ytEmbed}" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-            }
             const adIndex = Math.max(0, (appState.ads || []).findIndex(a => a.id === ad.id));
-            const videoSrc = (ad.videoUrl && !ad.videoUrl.includes('commondatastorage.googleapis.com'))
+            const fallbackYtUrl = DISTINCT_VIDEO_POOL[adIndex % DISTINCT_VIDEO_POOL.length];
+            const effectiveUrl = (ad.videoUrl && !ad.videoUrl.includes('commondatastorage.googleapis.com') && !ad.videoUrl.includes('mixkit.co'))
                 ? ad.videoUrl
-                : DISTINCT_VIDEO_POOL[adIndex % DISTINCT_VIDEO_POOL.length];
+                : fallbackYtUrl;
+
+            const ytEmbed = getYouTubeEmbedUrl(effectiveUrl, isYtMuted);
+            if (ytEmbed) {
+                return `<iframe id="active-yt-iframe" data-raw-url="${effectiveUrl}" src="${ytEmbed}" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+            }
+
             return `
-                <video id="active-ad-video" data-ad-index="${adIndex}" class="w-full h-full object-cover" src="${videoSrc}" autoplay muted loop playsinline preload="auto" onerror="handleAdVideoError(this)"></video>
+                <video id="active-ad-video" data-ad-index="${adIndex}" class="w-full h-full object-cover" src="${effectiveUrl}" autoplay muted loop playsinline preload="auto" onerror="handleAdVideoError(this)"></video>
                 <div id="video-fallback-banner" class="hidden w-full h-full bg-gradient-to-br from-emerald-950 via-zinc-900 to-zinc-950 flex flex-col items-center justify-center p-6 text-center space-y-2">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 animate-pulse">
                         <i data-lucide="sparkles" class="w-6 h-6"></i>
@@ -1384,25 +1401,11 @@ alter table sponsor_requests disable row level security;</pre>
 
         function handleAdVideoError(videoEl) {
             if (!videoEl) return;
-            const adIdx = parseInt(videoEl.dataset.adIndex || '0', 10);
-            const fallbackPool = [
-                'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
-                'https://media.w3.org/2010/05/bunny/trailer.mp4',
-                'https://media.w3.org/2010/05/video/movie_300.mp4',
-                'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
-            ];
-            if (!videoEl.dataset.triedFallback) {
-                videoEl.dataset.triedFallback = 'true';
-                videoEl.src = fallbackPool[adIdx % fallbackPool.length];
-                videoEl.load();
-                videoEl.play().catch(() => {});
-            } else {
-                videoEl.classList.add('hidden');
-                const fallback = document.getElementById('video-fallback-banner');
-                if (fallback) {
-                    fallback.classList.remove('hidden');
-                    if (window.lucide) lucide.createIcons();
-                }
+            videoEl.classList.add('hidden');
+            const fallback = document.getElementById('video-fallback-banner');
+            if (fallback) {
+                fallback.classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
             }
         }
 
@@ -1445,7 +1448,7 @@ alter table sponsor_requests disable row level security;</pre>
             if (container) delete container.dataset.renderedCode;
             saveState();
             renderAdsterraBanner();
-            showToast(code ? 'Adsterra reklam kodu yayına alındı!' : 'Adsterra reklam alanı temizlendi.', 'success');
+            showToast(code ? 'Özel banner kodu yayına alındı!' : 'Banner alanı temizlendi ve gizlendi.', 'success');
         }
 
         async function handleAdminAddAd(e) {
@@ -1557,14 +1560,13 @@ alter table sponsor_requests disable row level security;</pre>
             const visitBtn = document.getElementById('watch-ad-visit-btn');
             visitBtn.href = ad.targetUrl || '#';
 
+            isYtMuted = true;
+            const muteBtn = document.getElementById('watch-mute-btn');
+            if (muteBtn) muteBtn.innerHTML = `<i data-lucide="volume-x" class="w-3.5 h-3.5"></i> Sesi Aç`;
+
             const playerContainer = document.getElementById('watch-video-player-container');
             playerContainer.innerHTML = buildVideoPlayerHtml(ad);
             initAdVideoPlayback();
-
-            const modalAdsterraSlot = document.getElementById('modal-adsterra-slot');
-            if (modalAdsterraSlot && appState.adsterraCode) {
-                injectExecutableScripts(modalAdsterraSlot, appState.adsterraCode);
-            }
 
             const totalDuration = ad.duration;
             const progressBar = document.getElementById('watch-progress-bar');
@@ -1602,8 +1604,21 @@ alter table sponsor_requests disable row level security;</pre>
         }
 
         function toggleAdVideoMute() {
-            const videoEl = document.getElementById('active-ad-video');
             const btn = document.getElementById('watch-mute-btn');
+            const ytIframe = document.getElementById('active-yt-iframe');
+            if (ytIframe && btn) {
+                isYtMuted = !isYtMuted;
+                const rawUrl = ytIframe.dataset.rawUrl;
+                const updatedSrc = getYouTubeEmbedUrl(rawUrl, isYtMuted);
+                if (updatedSrc) ytIframe.src = updatedSrc;
+                btn.innerHTML = isYtMuted
+                    ? `<i data-lucide="volume-x" class="w-3.5 h-3.5"></i> Sesi Aç`
+                    : `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Sesi Kapat`;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            const videoEl = document.getElementById('active-ad-video');
             if (!videoEl || !btn) return;
             videoEl.muted = !videoEl.muted;
             btn.innerHTML = videoEl.muted
