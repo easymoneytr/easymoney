@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Supabase JS SDK (Gerçek Bulut Veritabanı & Üyelik Sistemi) -->
+    <!-- Supabase JS Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
@@ -38,745 +38,694 @@
 </head>
 <body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
-    <!-- Bildirim (Toast) Kutusu -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+    <!-- Bildirim (Toast) Alanı -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
-    <!-- Üst Navigasyon Çubuğu -->
-    <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+    <!-- =====================================================================
+         ÜST GEZİNTİ ÇUBUĞU (HEADER)
+    ====================================================================== -->
+    <header class="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <!-- Marka Logosu -->
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                    <i data-lucide="banknote" class="w-5 h-5 text-zinc-950 stroke-[2.5]"></i>
+            <a href="#" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-zinc-950 font-extrabold shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="coins" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <span class="text-lg font-extrabold tracking-tight text-white">Easy <span class="text-emerald-400">Money</span></span>
-                    <span class="hidden sm:inline-block ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Ödüllü Reklam Ağı</span>
+                    <span class="text-lg font-extrabold tracking-tight text-white">Easy<span class="text-emerald-400">Money</span></span>
+                    <span class="hidden sm:inline-block ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Canlı Kazanç</span>
                 </div>
-            </div>
+            </a>
 
-            <!-- Sağ Kontrol Alanı -->
+            <!-- Sağ Aksiyon Alanı -->
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Reklam Ver Butonu -->
-                <button onclick="openAdvertiseModal()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 text-zinc-300 hover:text-emerald-400 text-xs font-medium transition-colors cursor-pointer">
-                    <i data-lucide="megaphone" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <!-- Reklamveren Başvuru Butonu -->
+                <button onclick="openAdvertiserModal()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 transition-colors cursor-pointer">
+                    <i data-lucide="megaphone" class="w-3.5 h-3.5 text-amber-400"></i>
                     <span>Reklam Ver</span>
                 </button>
 
-                <!-- Günlük Limit Göstergesi (Masaüstü) -->
-                <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-400">
-                    <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
-                    <span>Günlük Hak: <strong id="header-daily-limit" class="text-zinc-200">0/20</strong></span>
+                <!-- Bakiye Göstergesi -->
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800">
+                    <span class="text-[11px] text-zinc-400 hidden sm:inline">Bakiye:</span>
+                    <span id="header-balance" class="text-sm font-bold text-emerald-400">₺0.00</span>
                 </div>
 
-                <!-- Güncel Bakiye Rozeti -->
-                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-emerald-500/30 shadow-inner">
-                    <span class="text-xs text-zinc-400 hidden sm:inline">Bakiye:</span>
-                    <span id="header-balance" class="text-sm sm:text-base font-bold text-emerald-400 tracking-tight">₺0,00</span>
+                <!-- Giriş Yap / Kullanıcı Menüsü -->
+                <div id="auth-logged-out">
+                    <button onclick="openAuthModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all shadow-lg shadow-emerald-500/15 cursor-pointer">
+                        Giriş Yap
+                    </button>
                 </div>
 
-                <!-- Para Çek Butonu -->
-                <button onclick="openWithdrawModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-semibold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/20 cursor-pointer">
-                    <i data-lucide="wallet" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Para Çek</span>
-                </button>
+                <div id="auth-logged-in" class="hidden flex items-center gap-2">
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span id="user-display-name" class="text-xs font-semibold text-white leading-tight">Kullanıcı</span>
+                        <span id="cloud-status-text" class="text-[10px] text-emerald-400">Bulut Sunucu Aktif</span>
+                    </div>
+                    <button onclick="logoutUser()" title="Çıkış Yap" class="p-2 rounded-xl bg-zinc-900 hover:bg-rose-500/15 text-zinc-400 hover:text-rose-400 border border-zinc-800 transition-colors cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
 
-                <!-- Kullanıcı Hesabı Butonu -->
-                <button onclick="openAuthModal()" id="user-account-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs sm:text-sm font-medium transition-colors cursor-pointer" title="Kullanıcı Hesabı">
-                    <i data-lucide="user" class="w-4 h-4 text-emerald-400"></i>
-                    <span id="header-username" class="hidden md:inline max-w-[110px] truncate">Giriş Yap</span>
-                </button>
-
-                <!-- Yönetici (Admin) Paneli Butonu -->
-                <button onclick="openAdminModal()" class="p-2 rounded-xl bg-zinc-900 hover:bg-amber-500/10 border border-zinc-800 hover:border-amber-500/40 text-zinc-400 hover:text-amber-400 transition-colors cursor-pointer" title="Yönetici Paneli">
-                    <i data-lucide="shield" class="w-4 h-4"></i>
+                <!-- Yönetici Paneli Butonu -->
+                <button onclick="openAdminModal()" title="Yönetici Paneli" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-amber-400 border border-zinc-800 transition-colors cursor-pointer">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Ana İçerik -->
+    <!-- =====================================================================
+         ANA İÇERİK ALANI
+    ====================================================================== -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
 
-        <!-- İstatistik Özeti Kartları -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <!-- Kart 1: Kullanılabilir Bakiye -->
-            <div class="p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800/80 shadow-lg flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Kullanılabilir Bakiye</span>
-                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                        <i data-lucide="coins" class="w-4 h-4"></i>
+        <!-- Cüzdan & Özet Kontrol Paneli -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+            <!-- Ana Cüzdan Kartı -->
+            <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-zinc-900 via-zinc-900 to-emerald-950/30 border border-zinc-800/90 p-5 sm:p-6 flex flex-col justify-between gap-6 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Doğrulanmış Reklam Kazanç Sistemi
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Sponsorlu Reklamları İzle, Bakiyeni Nakde Çevir</h1>
+                        <p class="text-xs sm:text-sm text-zinc-400 max-w-xl">
+                            Anlaşmalı markaların tanıtım videolarını ve görev duvarı tekliflerini tamamlayarak her izleme başına anında gerçek bakiye kazanın.
+                        </p>
                     </div>
                 </div>
-                <div class="mt-3">
-                    <div id="stat-balance" class="text-2xl sm:text-3xl font-extrabold text-white">₺0,00</div>
-                    <div class="mt-2">
-                        <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
-                            <span>Çekim Limiti (₺50,00)</span>
-                            <span id="withdraw-progress-text">%0</span>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-zinc-800/80">
+                    <div>
+                        <span class="text-xs text-zinc-400 block">Çekilebilir Toplam Bakiyeniz</span>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span id="hero-balance" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">₺0.00</span>
+                            <span class="text-xs text-zinc-500">Min. Çekim: ₺50.00</span>
                         </div>
-                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                            <div id="withdraw-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="openWithdrawModal()" class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                            Para Çekme Talebi
+                        </button>
+                        <button onclick="openAdvertiserModal()" class="md:hidden flex-1 sm:flex-none px-4 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                            <i data-lucide="megaphone" class="w-4 h-4 text-amber-400"></i>
+                            Reklam Ver
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Kart 2: Toplam İzlenen Reklam -->
-            <div class="p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800/80 shadow-lg flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">İzlenen Reklam</span>
-                    <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
-                        <i data-lucide="play-circle" class="w-4 h-4"></i>
+            <!-- İstatistik Kartları -->
+            <div class="grid grid-cols-3 lg:grid-cols-1 gap-3 sm:gap-4">
+                <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 flex flex-col justify-center">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-zinc-400">İzlenen Reklam</span>
+                        <i data-lucide="play-circle" class="w-4 h-4 text-emerald-400"></i>
                     </div>
+                    <span id="stat-total-watched" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0</span>
+                    <span class="text-[11px] text-zinc-500 mt-0.5">Toplam tamamlanan</span>
                 </div>
-                <div class="mt-3">
-                    <div id="stat-watched" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
-                    <p class="mt-1.5 text-xs text-zinc-400">Her tamamlanan reklam anında bakiyenize eklenir.</p>
-                </div>
-            </div>
 
-            <!-- Kart 3: Günlük Kazanç Kotası -->
-            <div class="p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800/80 shadow-lg flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Günlük Kota</span>
-                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
-                        <i data-lucide="zap" class="w-4 h-4"></i>
+                <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 flex flex-col justify-center">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-zinc-400">Bugünkü İzleme</span>
+                        <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
                     </div>
+                    <span id="stat-daily-watched" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0</span>
+                    <span class="text-[11px] text-zinc-500 mt-0.5">Günlük limit: 25 reklam</span>
                 </div>
-                <div class="mt-3">
-                    <div id="stat-daily" class="text-2xl sm:text-3xl font-extrabold text-white">0 / 20</div>
-                    <div class="mt-2">
-                        <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
-                            <span>Günlük Doluluk</span>
-                            <span id="daily-progress-text">%0</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                            <div id="daily-progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
+
+                <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 flex flex-col justify-center">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-zinc-400">Aktif Kampanya</span>
+                        <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i>
                     </div>
+                    <span id="stat-active-ads" class="text-xl sm:text-2xl font-extrabold text-white mt-1">3</span>
+                    <span class="text-[11px] text-zinc-500 mt-0.5">Anında ödüllü</span>
                 </div>
             </div>
         </section>
 
-        <!-- Aktif Reklam Görevleri Bölümü -->
+        <!-- Aktif Sponsorlu Video Reklamlar -->
         <section class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
                         <i data-lucide="tv" class="w-5 h-5 text-emerald-400"></i>
-                        Aktif Sponsorlu Reklamlar
+                        Günün Ödüllü Video Reklamları
                     </h2>
-                    <p class="text-xs sm:text-sm text-zinc-400">Süre dolana kadar reklam ekranında kalarak ödülünüzü kazanın.</p>
+                    <p class="text-xs text-zinc-400">Her reklamı süresi dolana kadar izleyip "Ödülü Bakiyeme Ekle" butonuna tıklayın.</p>
                 </div>
-                <div class="flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl self-start sm:self-auto">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Ödül Havuzu Aktif</span>
-                </div>
+                <span class="text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+                    Ortalama Kazanç: <strong class="text-emerald-400">₺1.10 – ₺2.50</strong> / Reklam
+                </span>
             </div>
 
             <!-- Reklam Kartları Grid -->
-            <div id="ads-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- JavaScript ile dinamik olarak doldurulacak -->
-            </div>
+            <div id="ads-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- Ödüllü Teklif Duvarı (Offerwall / Reklam Ağı Alanı) -->
-        <section id="offerwall-section" class="rounded-2xl bg-zinc-900/90 border border-zinc-800/80 p-5 sm:p-6 shadow-lg space-y-4">
+        <!-- Partner Reklam Ağı (Offerwall) Bölümü -->
+        <section class="rounded-2xl bg-zinc-900/80 border border-zinc-800 p-5 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                         <i data-lucide="layers" class="w-5 h-5 text-amber-400"></i>
-                        Partner Reklam Ağı (Offerwall)
+                        Partner Reklam Ağı & Görev Duvarı (Offerwall)
                     </h3>
-                    <p class="text-xs text-zinc-400">Anlaşmalı reklam ağlarından (AdGate, CPAlead, Torox vb.) gelen ek görev ve video havuzu.</p>
+                    <p class="text-xs text-zinc-400">Akıllı görev duvarı ve harici reklam ağlarındaki (Monlix, TimeWall, Bitcotasks, AdGate) ek teklifler.</p>
                 </div>
-                <span id="offerwall-status-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto">
-                    Demo Modu (Admin Panelinden Bağlanabilir)
+                <span id="offerwall-status-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto">
+                    Aktif Görev Duvarı
                 </span>
             </div>
-            <div id="offerwall-container" class="rounded-xl bg-zinc-950 border border-dashed border-zinc-800 p-6 text-center">
-                <p class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
-                    Yönetici panelindeki <strong>"Reklam & Ağ Ayarları"</strong> sekmesinden reklam ağınızın verdiği <strong>Offerwall URL</strong> adresini girdiğinizde burada otomatik olarak canlı reklam duvarı açılır.
-                </p>
-            </div>
+
+            <!-- Offerwall Sağlayıcı Sekmeleri -->
+            <div id="offerwall-provider-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+            <!-- Offerwall Iframe veya Görev Duvarı Alanı -->
+            <div id="offerwall-container" class="rounded-xl bg-zinc-950 border border-zinc-800/90 overflow-hidden"></div>
         </section>
 
-        <!-- Adsterra / Banner Reklam Alanı -->
-        <section id="adsterra-banner-section" class="hidden rounded-2xl bg-zinc-900/90 border border-zinc-800/80 p-4 flex flex-col items-center justify-center overflow-hidden">
-            <span class="text-[10px] uppercase tracking-widest text-zinc-500 mb-2">Sponsorlu Ağ Reklamı</span>
-            <div id="adsterra-code-slot" class="w-full flex justify-center items-center overflow-x-auto"></div>
+        <!-- Adsterra Sponsorlu Banner Alanı -->
+        <section id="adsterra-banner-section" class="rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4 flex flex-col items-center justify-center gap-2">
+            <span class="text-[10px] uppercase tracking-wider text-zinc-500">Sponsorlu Reklam Ağı</span>
+            <div id="adsterra-banner-container" class="w-full flex justify-center items-center min-h-[64px] overflow-x-auto"></div>
         </section>
 
-        <!-- Geçmiş Hareketler ve Çekim Talepleri Sekmeleri -->
-        <section class="rounded-2xl bg-zinc-900/90 border border-zinc-800/80 overflow-hidden shadow-lg">
-            <div class="border-b border-zinc-800 px-4 sm:px-6 pt-4 flex items-center gap-4">
-                <button id="tab-earnings-btn" onclick="switchHistoryTab('earnings')" class="pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer">
-                    Kazanç Geçmişi
-                </button>
-                <button id="tab-withdrawals-btn" onclick="switchHistoryTab('withdrawals')" class="pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                    Çekim Talepleri
-                </button>
-            </div>
-
-            <!-- Kazanç Geçmişi Tablosu -->
-            <div id="tab-earnings-content" class="p-4 sm:p-6">
-                <div id="earnings-list" class="space-y-2.5">
-                    <!-- Dinamik liste -->
-                </div>
-            </div>
-
-            <!-- Çekim Talepleri Tablosu -->
-            <div id="tab-withdrawals-content" class="p-4 sm:p-6 hidden">
-                <div id="withdrawals-list" class="space-y-2.5">
-                    <!-- Dinamik liste -->
-                </div>
+        <!-- Son Kazanç & Ödeme Hareketleri -->
+        <section class="space-y-3">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-zinc-400"></i>
+                Son Kazanç ve Çekim Hareketleri
+            </h3>
+            <div class="rounded-2xl bg-zinc-900/80 border border-zinc-800 overflow-hidden">
+                <div id="history-list" class="divide-y divide-zinc-800/80"></div>
             </div>
         </section>
 
     </main>
 
-    <!-- Alt Bilgi (Footer) -->
+    <!-- =====================================================================
+         ALT BİLGİ (FOOTER)
+    ====================================================================== -->
     <footer class="border-t border-zinc-800/80 bg-zinc-950 py-6 mt-12">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
-            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
-                <span class="font-semibold text-zinc-300">Easy Money</span>
-                <span>• Ödüllü Reklam Platformu</span>
-                <button onclick="openLegalModal('terms')" class="hover:text-zinc-300 underline cursor-pointer">Kullanım Koşulları</button>
-                <button onclick="openLegalModal('privacy')" class="hover:text-zinc-300 underline cursor-pointer">Gizlilik Politikası</button>
-                <button onclick="openAdvertiseModal()" class="text-emerald-400 hover:text-emerald-300 underline cursor-pointer">Reklam Ver</button>
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-zinc-300">EasyMoney</span>
+                <span>© 2026 — Tüm Hakları Saklıdır.</span>
             </div>
-            <div class="flex items-center gap-3">
-                <span>Min. Çekim: ₺50,00</span>
-                <button onclick="openAdminModal()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-amber-500/10 text-zinc-400 hover:text-amber-400 border border-zinc-800 hover:border-amber-500/30 transition-colors cursor-pointer">
-                    Yönetici Girişi
-                </button>
-                <button onclick="resetDemoData()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-red-950/50 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-900/50 transition-colors cursor-pointer">
-                    Sıfırla
-                </button>
+            <div class="flex flex-wrap items-center gap-4">
+                <button onclick="openLegalModal('terms')" class="hover:text-zinc-300 transition-colors cursor-pointer">Kullanım Koşulları</button>
+                <button onclick="openLegalModal('privacy')" class="hover:text-zinc-300 transition-colors cursor-pointer">Gizlilik Politikası</button>
+                <button onclick="openAdvertiserModal()" class="hover:text-zinc-300 transition-colors cursor-pointer">Reklamveren İşbirliği</button>
             </div>
         </div>
     </footer>
 
-    <!-- ========================================== -->
-    <!-- MODAL 1: REKLAM İZLEME EKRANI              -->
-    <!-- ========================================== -->
-    <div id="ad-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-        <div class="w-full max-w-xl rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden flex flex-col">
-            <!-- Modal Üst Bilgi -->
-            <div class="px-5 py-3.5 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
+    <!-- =====================================================================
+         MODALLAR (REKLAM İZLEME, GİRİŞ, PARA ÇEKME, REKLAMVEREN, YÖNETİCİ)
+    ====================================================================== -->
+
+    <!-- 1. Reklam İzleme Modalı -->
+    <div id="watch-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+            <!-- Üst Bilgi -->
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30">Sponsorlu</span>
-                    <h3 id="modal-ad-title" class="text-sm font-semibold text-zinc-200 truncate max-w-[200px] sm:max-w-xs">Reklam Başlığı</h3>
+                    <span id="watch-ad-category" class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold">Sponsor</span>
+                    <span id="watch-ad-sponsor" class="text-xs text-zinc-400">Marka</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span id="modal-timer-badge" class="px-3 py-1 rounded-lg bg-zinc-800 text-xs font-bold text-emerald-400 tabular-nums">
-                        15 sn
-                    </span>
-                    <button onclick="attemptCloseAdModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer" title="Kapat">
-                        <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-                </div>
+                <button onclick="closeWatchModal()" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
             <!-- Reklam İçerik Alanı -->
-            <div id="modal-ad-body" class="relative p-5 sm:p-6 flex flex-col items-center justify-center text-center min-h-[280px] bg-gradient-to-b from-zinc-900 to-zinc-950">
-                <!-- Video Oynatıcı Alanı (Video URL varsa aktif olur) -->
-                <div id="modal-video-wrapper" class="hidden w-full max-w-lg mb-4 rounded-xl overflow-hidden border border-zinc-800 bg-black aspect-video shadow-xl">
-                    <div id="modal-video-container" class="w-full h-full"></div>
-                </div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <h3 id="watch-ad-title" class="text-base sm:text-lg font-bold text-white">Reklam Başlığı</h3>
 
-                <!-- Standart / Sponsor Kampanya Görünümü -->
-                <div id="modal-campaign-info" class="flex flex-col items-center">
-                    <div id="modal-ad-icon-wrap" class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-3 text-emerald-400">
-                        <i data-lucide="play-circle" class="w-7 h-7"></i>
-                    </div>
-                    <h4 id="modal-ad-headline" class="text-lg sm:text-xl font-extrabold text-white mb-1.5">Sponsor Kampanyası</h4>
-                    <p id="modal-ad-desc" class="text-xs sm:text-sm text-zinc-400 max-w-md mb-4">
-                        Sponsorlu tanıtım içeriği oynatılıyor. Ödülünüz için geri sayımın tamamlanmasını bekleyin.
-                    </p>
-                </div>
-
-                <!-- Modal İçi Adsterra Reklam Gösterim Alanı (Her izlemede gelir üretir) -->
-                <div id="modal-adsterra-slot" class="w-full flex justify-center items-center my-2 min-h-[60px] overflow-x-auto"></div>
-
-                <!-- İlerleme Çubuğu -->
-                <div class="w-full max-w-md space-y-2 mt-3">
-                    <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
-                        <div id="modal-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 0%"></div>
-                    </div>
-                    <div class="flex justify-between text-xs text-zinc-400">
-                        <span id="modal-status-text">Reklam izleniyor...</span>
-                        <span id="modal-reward-preview" class="font-semibold text-emerald-400">Ödül: +₺0,50</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Alt Aksiyon Alanı -->
-            <div class="px-5 py-4 bg-zinc-950 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <span class="text-[11px] text-zinc-500">Süre dolmadan kapatırsanız ödül kazanamazsınız.</span>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <!-- Ödülü Al Butonu -->
-                    <button id="claim-reward-btn" onclick="claimAdReward()" disabled class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-500 font-semibold text-xs sm:text-sm transition-all cursor-not-allowed">
-                        Ödül Bekleniyor...
+                <!-- Gerçek Video Oynatıcı Alanı -->
+                <div class="relative rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden aspect-video shadow-inner">
+                    <div id="watch-video-player-container" class="w-full h-full"></div>
+                    <button id="watch-mute-btn" type="button" onclick="toggleAdVideoMute()" class="absolute bottom-3 right-3 px-2.5 py-1.5 rounded-lg bg-zinc-950/85 hover:bg-zinc-900 border border-zinc-700 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 backdrop-blur-sm cursor-pointer">
+                        <i data-lucide="volume-x" class="w-3.5 h-3.5"></i> Sesi Aç
                     </button>
                 </div>
+
+                <!-- Sponsor Tanıtım Özeti & Ziyaret Linki -->
+                <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <h4 id="watch-ad-headline" class="text-xs sm:text-sm font-bold text-emerald-400">Sponsor Başlığı</h4>
+                        <p id="watch-ad-description" class="text-xs text-zinc-400 leading-relaxed">Sponsor açıklaması burada yer alır.</p>
+                    </div>
+                    <a id="watch-ad-visit-btn" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition-colors">
+                        <span>Siteyi Ziyaret Et</span>
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                <!-- Modal İçi Adsterra Reklam Gösterim Alanı -->
+                <div id="modal-adsterra-slot" class="w-full flex justify-center items-center overflow-x-auto"></div>
+
+                <!-- İlerleme Çubuğu ve Sayaç -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-zinc-400">İzleme İlerlemesi</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-zinc-400">Ödül: <strong id="watch-ad-reward" class="text-emerald-400">+₺1.50</strong></span>
+                            <span id="watch-timer-text" class="font-bold text-amber-400">15 sn kaldı</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+                        <div id="watch-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Ödül Alma Butonu -->
+                <button id="claim-reward-btn" onclick="claimAdReward()" disabled class="w-full py-3 rounded-xl bg-zinc-800 text-zinc-500 font-bold text-sm transition-all cursor-not-allowed">
+                    <span>Ödülü Almak İçin Reklamı Tamamlayın</span>
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODAL 2: PARA ÇEKME TALEBİ EKRANI          -->
-    <!-- ========================================== -->
-    <div id="withdraw-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="wallet" class="w-5 h-5 text-emerald-400"></i>
-                    <h3 class="text-base font-bold text-white">Para Çekme Talebi</h3>
-                </div>
-                <button onclick="closeWithdrawModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+    <!-- 2. Kullanıcı Giriş & Kayıt Modalı -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">Hesabınıza Erişin</h3>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <form id="withdraw-form" onsubmit="handleWithdraw(event)" class="p-5 space-y-4">
-                <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                    <span class="text-xs text-zinc-400">Çekilebilir Bakiye</span>
-                    <span id="withdraw-modal-balance" class="text-lg font-extrabold text-emerald-400">₺0,00</span>
-                </div>
+            <!-- Sekmeler -->
+            <div class="flex p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-white shadow cursor-pointer">Giriş Yap</button>
+                <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white cursor-pointer">Yeni Üyelik Oluştur</button>
+            </div>
 
+            <!-- Giriş Formu -->
+            <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Ödeme Yöntemi</label>
-                    <select id="withdraw-method" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
-                        <option value="Banka Havalesi / FAST (IBAN)">Banka Havalesi / FAST (IBAN)</option>
-                        <option value="Papara Hesabı">Papara Hesabı</option>
-                    </select>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">E-Posta Adresi</label>
+                    <input id="login-email" type="email" required placeholder="ornek@mail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
-
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Alıcı Adı Soyadı</label>
-                    <input type="text" id="withdraw-name" required placeholder="Örn: Ahmet Yılmaz" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Şifre</label>
+                    <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
+                    Giriş Yap
+                </button>
+            </form>
 
+            <!-- Kayıt Formu -->
+            <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-4">
+                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
+                    Yeni üyelere özel <strong>₺5.00 Hoş Geldin Bonusu</strong> anında bakiyenize tanımlanır!
+                </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">IBAN veya Papara Numarası</label>
-                    <input type="text" id="withdraw-account" required placeholder="TR00 0000 ... veya Papara No" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Ad Soyad</label>
+                    <input id="reg-name" type="text" required placeholder="Adınız Soyadınız" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
-
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Çekilecek Tutar (Min. ₺50,00)</label>
-                    <input type="number" id="withdraw-amount" step="0.01" min="50" required placeholder="50.00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">E-Posta Adresi</label>
+                    <input id="reg-email" type="email" required placeholder="ornek@mail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
-
-                <div class="pt-2 flex items-center gap-3">
-                    <button type="button" onclick="closeWithdrawModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-sm transition-colors cursor-pointer">
-                        İptal
-                    </button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors shadow-lg shadow-emerald-500/20 cursor-pointer">
-                        Talep Oluştur
-                    </button>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Şifre Belirleyin</label>
+                    <input id="reg-password" type="password" required minlength="6" placeholder="En az 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
+                    Ücretsiz Üye Ol & ₺5.00 Kazan
+                </button>
             </form>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODAL 3: GERÇEK KULLANICI GİRİŞ / KAYIT    -->
-    <!-- ========================================== -->
-    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="user-check" class="w-5 h-5 text-emerald-400"></i>
-                    <h3 class="text-base font-bold text-white">Easy Money Üye Girişi / Kayıt</h3>
-                </div>
-                <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+    <!-- 3. Para Çekme Talebi Modalı -->
+    <div id="withdraw-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">Para Çekme Talebi</h3>
+                <button onclick="closeWithdrawModal()" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <!-- Giriş / Kayıt Formu -->
-            <div id="auth-form-container" class="p-5 space-y-4">
-                <div class="flex rounded-xl bg-zinc-950 p-1 border border-zinc-800">
-                    <button type="button" id="auth-mode-login" onclick="setAuthMode('login')" class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer">
-                        Giriş Yap
-                    </button>
-                    <button type="button" id="auth-mode-register" onclick="setAuthMode('register')" class="flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer">
-                        Yeni Üyelik Oluştur
-                    </button>
+            <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
+                <span class="text-xs text-zinc-400">Çekilebilir Bakiye:</span>
+                <span id="withdraw-available-balance" class="text-base font-extrabold text-emerald-400">₺0.00</span>
+            </div>
+
+            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Ödeme Yöntemi</label>
+                    <select id="withdraw-method" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="Banka Havalesi / EFT (IBAN)">Banka Havalesi / EFT (IBAN)</option>
+                        <option value="Papara Hesabı">Papara Hesabı</option>
+                        <option value="USDT (TRC20)">USDT (TRC20)</option>
+                    </select>
                 </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Hesap Sahibi Ad Soyad</label>
+                    <input id="withdraw-name" type="text" required placeholder="Alıcı Adı Soyadı" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">IBAN veya Hesap Numarası</label>
+                    <input id="withdraw-account" type="text" required placeholder="TR00 0000 0000 0000 0000 0000 00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Çekilecek Tutar (Min. ₺50.00)</label>
+                    <input id="withdraw-amount" type="number" step="0.01" min="50" required placeholder="50.00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
+                    Çekim Talebini Gönder
+                </button>
+            </form>
+        </div>
+    </div>
 
-                <form onsubmit="handleUserAuth(event)" class="space-y-3.5">
-                    <div id="auth-name-group" class="hidden">
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Ad Soyad</label>
-                        <input type="text" id="auth-username" placeholder="Örn: Mehmet Kaya" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
-                    </div>
+    <!-- 4. Reklamveren Sponsorluk Başvuru Modalı -->
+    <div id="advertiser-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">Markanızı Binlerce Kullanıcıya Tanıtın</h3>
+                <button onclick="closeAdvertiserModal()" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
 
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">E-Posta Adresi</label>
-                        <input type="email" id="auth-email" required placeholder="ornek@mail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
-                    </div>
+            <form onsubmit="handleAdvertiserSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Firma / Marka Adı</label>
+                    <input id="adv-brand" type="text" required placeholder="Örn: Nova Teknoloji" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">İletişim E-Posta veya Telefon</label>
+                    <input id="adv-contact" type="text" required placeholder="reklam@firma.com / 05xx..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Reklam Paketi Seçimi</label>
+                    <select id="adv-package" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="Başlangıç (1.000 İzlenme — ₺2.500)">Başlangıç (1.000 İzlenme — ₺2.500)</option>
+                        <option value="Profesyonel (5.000 İzlenme — ₺10.000)">Profesyonel (5.000 İzlenme — ₺10.000)</option>
+                        <option value="Kurumsal (20.000 İzlenme — ₺35.000)">Kurumsal (20.000 İzlenme — ₺35.000)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Tanıtılacak Web Sitesi veya Video URL</label>
+                    <input id="adv-url" type="url" required placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
+                    Reklam Başvurusu Gönder
+                </button>
+            </form>
+        </div>
+    </div>
 
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Şifre</label>
-                        <input type="password" id="auth-password" required minlength="6" placeholder="En az 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
-                    </div>
+    <!-- 5. Yönetici (Admin) Paneli Modalı -->
+    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-base sm:text-lg font-bold text-white">Platform Yönetici Paneli</h3>
+                </div>
+                <button onclick="closeAdminModal()" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
 
-                    <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
-                        Giriş Yap
+            <!-- Yönetici Giriş Ekranı -->
+            <div id="admin-login-view" class="p-6 max-w-sm mx-auto w-full space-y-4">
+                <p class="text-xs text-zinc-400 text-center">Yönetim araçlarına erişmek için yönetici şifresini girin (Varsayılan: <code class="text-amber-400">admin123</code>).</p>
+                <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                    <input id="admin-password-input" type="password" required placeholder="Yönetici Şifresi" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-amber-500">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm cursor-pointer">
+                        Panele Giriş Yap
                     </button>
                 </form>
             </div>
 
-            <!-- Giriş Yapılmış Kullanıcı Profil Görünümü -->
-            <div id="auth-logged-in-view" class="hidden p-5 space-y-4">
-                <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-                    <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Aktif Üye Hesabı</span>
-                    <p id="profile-display-name" class="text-base font-bold text-white">Kullanıcı</p>
-                    <p id="profile-display-email" class="text-xs text-zinc-400">ornek@mail.com</p>
-                </div>
-                <button type="button" onclick="handleUserLogout()" class="w-full py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 font-semibold text-sm transition-colors cursor-pointer">
-                    Hesaptan Çıkış Yap
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL 4: YÖNETİCİ (ADMİN) PANELİ           -->
-    <!-- ========================================== -->
-    <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-        <div class="w-full max-w-2xl rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <!-- Üst Bar -->
-            <div class="px-5 py-4 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400"></i>
-                    <h3 class="text-base font-bold text-white">Easy Money — Yönetici Paneli</h3>
-                </div>
-                <button onclick="closeAdminModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Yönetici Şifre Giriş Ekranı -->
-            <form id="admin-login-view" onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
-                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-center gap-2.5">
-                    <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i>
-                    <span>Varsayılan Yönetici Şifresi: <strong class="underline">admin123</strong> (Giriş yaptıktan sonra değiştirebilirsiniz)</span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1.5">Yönetici Şifresi</label>
-                    <input type="password" id="admin-password-input" required placeholder="Şifrenizi girin..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-500">
-                </div>
-
-                <p id="admin-login-error" class="text-xs text-red-400 hidden">Hatalı yönetici şifresi!</p>
-
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
-                    Yönetici Paneline Gir
-                </button>
-            </form>
-
-            <!-- Yönetici Kontrol Paneli (Giriş Yapılınca Görünür) -->
-            <div id="admin-dashboard-view" class="hidden flex-1 overflow-y-auto p-5 space-y-6">
+            <!-- Yönetici Kontrol Paneli İçeriği -->
+            <div id="admin-dashboard-view" class="hidden flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
                 <!-- Yönetici Sekmeleri -->
-                <div class="flex items-center gap-2 border-b border-zinc-800 pb-3 overflow-x-auto">
-                    <button type="button" onclick="switchAdminTab('payments')" id="admin-tab-payments" class="px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold text-xs whitespace-nowrap cursor-pointer">
-                        Ödemeler & Talepler
-                    </button>
-                    <button type="button" onclick="switchAdminTab('ads')" id="admin-tab-ads" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white font-semibold text-xs whitespace-nowrap cursor-pointer">
-                        Reklam & Ağ Ayarları
-                    </button>
-                    <button type="button" onclick="switchAdminTab('sponsors')" id="admin-tab-sponsors" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white font-semibold text-xs whitespace-nowrap cursor-pointer">
-                        Reklamveren Başvuruları
-                    </button>
-                    <button type="button" onclick="switchAdminTab('database')" id="admin-tab-database" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white font-semibold text-xs whitespace-nowrap cursor-pointer">
-                        Bulut Veritabanı (Canlı)
-                    </button>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <button id="admin-tab-withdrawals" onclick="switchAdminTab('withdrawals')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-500 text-zinc-950 whitespace-nowrap cursor-pointer">Ödemeler & Talepler</button>
+                    <button id="admin-tab-ads" onclick="switchAdminTab('ads')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-zinc-300 hover:text-white whitespace-nowrap cursor-pointer">Reklam & Ağ Ayarları</button>
+                    <button id="admin-tab-sponsors" onclick="switchAdminTab('sponsors')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-zinc-300 hover:text-white whitespace-nowrap cursor-pointer">Reklamveren Başvuruları</button>
+                    <button id="admin-tab-cloud" onclick="switchAdminTab('cloud')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-zinc-300 hover:text-white whitespace-nowrap cursor-pointer">Bulut Veritabanı (Canlı)</button>
                 </div>
 
-                <!-- SEKME 1: ÖDEMELER VE GENEL AYARLAR -->
-                <div id="admin-panel-payments" class="space-y-6">
-                    <!-- Özet Kartları -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800">
-                            <span class="text-[11px] text-zinc-400 block">Bekleyen Talepler</span>
-                            <span id="admin-stat-pending" class="text-xl font-extrabold text-amber-400">0</span>
-                        </div>
-                        <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800">
-                            <span class="text-[11px] text-zinc-400 block">Ödenen Toplam</span>
-                            <span id="admin-stat-paid" class="text-xl font-extrabold text-emerald-400">₺0,00</span>
-                        </div>
-                        <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 col-span-2 sm:col-span-1">
-                            <span class="text-[11px] text-zinc-400 block">Toplam İzlenme</span>
-                            <span id="admin-stat-views" class="text-xl font-extrabold text-white">0</span>
-                        </div>
+                <!-- Sekme 1: Ödemeler ve Güvenlik -->
+                <div id="admin-panel-withdrawals" class="space-y-5">
+                    <div class="space-y-2">
+                        <h4 class="text-sm font-bold text-white">Kullanıcı Para Çekme Talepleri</h4>
+                        <div id="admin-withdrawals-list" class="space-y-2.5"></div>
                     </div>
 
-                    <!-- Para Çekme Talepleri Yönetimi -->
-                    <div>
-                        <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
-                            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-400"></i>
-                            Gelen Para Çekme Talepleri
-                        </h4>
-                        <div id="admin-withdrawals-list" class="space-y-2.5">
-                            <!-- Dinamik liste -->
+                    <div class="pt-4 border-t border-zinc-800 space-y-3">
+                        <h4 class="text-sm font-bold text-white">Yönetici Şifresini Güncelle</h4>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="new-admin-pass" type="password" placeholder="Yeni yönetici şifresi" class="flex-1 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <button onclick="updateAdminPassword()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer">Şifreyi Kaydet</button>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Hızlı Şifre Ayarları -->
-                    <div class="pt-4 border-t border-zinc-800">
-                        <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
-                            <label class="text-xs font-semibold text-zinc-300 block">Yönetici Şifresini Güncelle</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="new-admin-pass" placeholder="Yeni şifre" class="flex-1 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
-                                <button type="button" onclick="changeAdminPassword()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-amber-400 cursor-pointer">
-                                    Kaydet
-                                </button>
+                <!-- Sekme 2: Reklam & Offerwall & Adsterra Ayarları -->
+                <div id="admin-panel-ads" class="hidden space-y-6">
+                    <!-- Offerwall URL Bağlantıları -->
+                    <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+                        <h4 class="text-sm font-bold text-amber-400">1. Offerwall & Akıllı Görev Duvarı Ayarları</h4>
+                        <p class="text-xs text-zinc-400">Adsterra Direct Link adresinizi veya harici Offerwall ağlarından (Monlix, TimeWall, Bitcotasks, AdGate) aldığınız URL'leri aşağıya kaydedin.</p>
+                        <div class="space-y-2">
+                            <label class="block text-[11px] text-zinc-400">Adsterra Direct Link (Akıllı Görev Duvarı Hedef URL)</label>
+                            <input id="admin-adsterra-direct-url" type="url" placeholder="https://bicea.org/..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-zinc-400 mb-1">Partner Ağ #1 Iframe URL</label>
+                                <input id="admin-offerwall-url" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-zinc-400 mb-1">Partner Ağ #2 Iframe URL</label>
+                                <input id="admin-offerwall-url-2" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
                             </div>
                         </div>
+                        <button onclick="saveOfferwallUrl()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs cursor-pointer">Offerwall Bağlantılarını Kaydet</button>
                     </div>
-                </div>
 
-                <!-- SEKME 2: REKLAM VE AĞ AYARLARI -->
-                <div id="admin-panel-ads" class="hidden space-y-5">
-                    <!-- Reklam Ağı (Offerwall) URL Bağlantısı -->
+                    <!-- Adsterra Banner / Script Kodu -->
                     <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">1. Reklam Ağı (Offerwall) Entegrasyonu</h4>
-                        <p class="text-xs text-zinc-400">AdGate Media, CPAlead veya Torox gibi ağlardan aldığınız Iframe / Offerwall URL'sini aşağıya yapıştırın.</p>
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="url" id="admin-offerwall-url" placeholder="https://wall.adgaterewards.com/..." class="flex-1 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
-                            <button type="button" onclick="saveOfferwallUrl()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs cursor-pointer">
-                                Bağlantıyı Kaydet
-                            </button>
-                        </div>
+                        <h4 class="text-sm font-bold text-sky-400">1B. Adsterra Banner / Social Bar Script Kodu</h4>
+                        <p class="text-xs text-zinc-400">Adsterra panelinden aldığınız <code>&lt;script&gt;...&lt;/script&gt;</code> reklam kodunu buraya yapıştırın.</p>
+                        <textarea id="admin-adsterra-code" rows="4" placeholder="<script>...</script>" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 focus:outline-none focus:border-sky-500"></textarea>
+                        <button onclick="saveAdsterraCode()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs cursor-pointer">Adsterra Kodunu Yayınla</button>
                     </div>
 
-                    <!-- Adsterra / Banner Script Kodu Entegrasyonu -->
-                    <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-blue-400">1B. Adsterra Banner / Social Bar Script Kodu</h4>
-                        <p class="text-xs text-zinc-400">Adsterra'dan aldığınız <code>&lt;script&gt;...&lt;/script&gt;</code> reklam kodunu doğrudan buraya yapıştırın.</p>
-                        <textarea id="admin-adsterra-code" rows="3" placeholder='<script type="text/javascript">...</script>' class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-emerald-300 focus:outline-none focus:border-blue-500"></textarea>
-                        <button type="button" onclick="saveAdsterraCode()" class="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white font-bold text-xs cursor-pointer">
-                            Adsterra Kodunu Yayınla
-                        </button>
-                    </div>
-
-                    <!-- Yeni Özel Reklam Ekleme -->
+                    <!-- Yeni Video Reklam Ekleme -->
                     <form onsubmit="handleAdminAddAd(event)" class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Siteye Yeni Video / Sponsorlu Reklam Ekle</h4>
+                        <h4 class="text-sm font-bold text-emerald-400">2. Siteye Yeni Video Reklam Ekle</h4>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <input type="text" id="new-ad-title" required placeholder="Reklam Başlığı (Örn: Tanıtım Videosu)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
-                            <input type="text" id="new-ad-sponsor" required placeholder="Sponsor / Marka Adı" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
-                            <input type="number" id="new-ad-duration" min="5" max="120" required placeholder="Süre (Saniye - Örn: 15)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
-                            <input type="number" id="new-ad-reward" step="0.05" min="0.05" required placeholder="Kullanıcı Ödülü (₺ - Örn: 0.75)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
+                            <input id="new-ad-title" type="text" required placeholder="Reklam Başlığı" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                            <input id="new-ad-sponsor" type="text" required placeholder="Sponsor Marka Adı" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                            <input id="new-ad-duration" type="number" min="5" max="120" required placeholder="Süre (Saniye, örn: 15)" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                            <input id="new-ad-reward" type="number" step="0.05" min="0.10" required placeholder="Kullanıcı Ödülü (₺, örn: 1.50)" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         </div>
-                        <input type="url" id="new-ad-video" placeholder="Video URL (YouTube veya .mp4 linki - İsteğe bağlı)" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
-                        <input type="url" id="new-ad-link" placeholder="Hedef Web Sitesi / Adsterra Direct Link URL (İsteğe bağlı)" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
-                        <input type="text" id="new-ad-desc" required placeholder="Kısa reklam açıklaması..." class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
-                        <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
-                            + Video / Reklamı Yayına Al
+                        <input id="new-ad-video-url" type="url" placeholder="Video URL (MP4 veya YouTube linki — boş bırakılırsa varsayılan video oynar)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <input id="new-ad-url" type="url" required placeholder="Hedef Web Sitesi URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <input id="new-ad-desc" type="text" required placeholder="Kısa tanıtım açıklaması" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
+                            Yeni Video Reklamı Yayınla
                         </button>
                     </form>
 
-                    <!-- Mevcut Reklamları Yönetme -->
+                    <!-- Mevcut Reklam Listesi -->
                     <div class="space-y-2">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Yayındaki Reklamlar</h4>
+                        <h4 class="text-sm font-bold text-white">Yayındaki Reklamlar</h4>
                         <div id="admin-ads-list" class="space-y-2"></div>
                     </div>
                 </div>
 
-                <!-- SEKME 3: REKLAMVEREN BAŞVURULARI -->
+                <!-- Sekme 3: Reklamveren Başvuruları -->
                 <div id="admin-panel-sponsors" class="hidden space-y-3">
-                    <h4 class="text-sm font-bold text-white">Doğrudan Reklam Vermek İsteyen Firmalar</h4>
+                    <h4 class="text-sm font-bold text-white">Gelen Reklamveren İşbirliği Talepleri</h4>
                     <div id="admin-sponsors-list" class="space-y-2.5"></div>
                 </div>
 
-                <!-- SEKME 4: BULUT VERİTABANI (SUPABASE CANLI BAĞLANTI) -->
-                <div id="admin-panel-database" class="hidden space-y-4">
+                <!-- Sekme 4: Canlı Bulut Veritabanı (Supabase) -->
+                <div id="admin-panel-cloud" class="hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-white">Supabase Canlı Bulut Veritabanı Bağlantısı</h4>
+                        <span id="admin-cloud-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400">Bulut Bağlı (Canlı)</span>
+                    </div>
+
                     <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Supabase Bulut Veritabanı Bağlantısı</h4>
-                            <span id="db-connection-badge" class="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">Yerel Depolama</span>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Supabase Project URL</label>
+                            <input id="admin-sb-url" type="url" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         </div>
-                        <p class="text-xs text-zinc-400 leading-relaxed">
-                            Tüm kullanıcı bakiyelerinin ve ödeme taleplerinin merkezi bulut sunucuda tutulması için <strong>supabase.com</strong> projenizdeki <strong>Project URL</strong> ve <strong>anon public key</strong> bilgilerini girin.
-                        </p>
-                        <div class="space-y-2.5">
-                            <input type="url" id="sb-url-input" placeholder="https://xyzprojeniz.supabase.co" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            <input type="text" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            <button type="button" onclick="saveSupabaseConfig()" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
-                                Bulut Veritabanını Bağla & Kaydet
-                            </button>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Supabase Publishable / Anon Public Key</label>
+                            <input id="admin-sb-key" type="text" placeholder="sb_publishable_... veya eyJ..." class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="saveCloudConfig()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">Bulut Veritabanını Bağla & Kaydet</button>
+                            <button onclick="resetCloudConfig()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs cursor-pointer">Varsayılan Canlı Sunucuya Dön</button>
                         </div>
                     </div>
 
                     <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-amber-400">Supabase SQL Kurulum Kodu</span>
-                            <button type="button" onclick="copySupabaseSql()" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 cursor-pointer">
-                                SQL Kodunu Kopyala
-                            </button>
+                            <span class="text-xs font-semibold text-zinc-300">Supabase SQL Editor Tablo Kurulum Kodu</span>
+                            <button onclick="copySqlSchema()" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-emerald-400 font-medium cursor-pointer">SQL Kodunu Kopyala</button>
                         </div>
-                        <p class="text-[11px] text-zinc-400">Supabase panelinizde <strong>SQL Editor</strong> bölümüne bu kodu yapıştırıp <strong>Run</strong> tuşuna basın:</p>
-                        <textarea id="supabase-sql-code" readonly rows="6" class="w-full p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-emerald-300 focus:outline-none">create table if not exists profiles (id uuid primary key, full_name text, email text, balance numeric default 0, total_watched int default 0, daily_watched int default 0, updated_at timestamp with time zone default now());
+                        <pre id="supabase-sql-code" class="p-3 rounded-lg bg-zinc-900 text-[11px] text-zinc-300 overflow-x-auto font-mono">create table if not exists profiles (id uuid primary key, full_name text, email text, balance numeric default 0, total_watched int default 0, daily_watched int default 0, updated_at timestamp with time zone default now());
 create table if not exists withdrawals (id text primary key, user_id uuid, method text, name text, account text, amount numeric, status text default 'Beklemede', date text, created_at timestamp with time zone default now());
-create table if not exists ads (id text primary key, title text, sponsor text, category text, duration int, reward numeric, headline text, description text, target_url text);
+create table if not exists ads (id text primary key, title text, sponsor text, category text, duration int, reward numeric, headline text, description text, target_url text, video_url text);
 create table if not exists sponsor_requests (id bigserial primary key, brand text, contact text, package text, url text, date text);
 alter table profiles disable row level security;
 alter table withdrawals disable row level security;
 alter table ads disable row level security;
-alter table sponsor_requests disable row level security;</textarea>
+alter table sponsor_requests disable row level security;</pre>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODAL 5: REKLAM VER (SPONSOR BAŞVURU)      -->
-    <!-- ========================================== -->
-    <div id="advertise-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="megaphone" class="w-5 h-5 text-emerald-400"></i>
-                    <h3 class="text-base font-bold text-white">Easy Money'de Reklam Verin</h3>
-                </div>
-                <button onclick="closeAdvertiseModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+    <!-- 6. Yasal Bilgilendirme Modalı -->
+    <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Kullanım Koşulları & Gizlilik Politikası</h3>
+                <button onclick="closeLegalModal()" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-
-            <form onsubmit="handleSponsorSubmit(event)" class="p-5 space-y-4">
-                <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 space-y-1">
-                    <p class="font-bold text-emerald-400">Gerçek Kullanıcı Etkileşimi</p>
-                    <p class="text-zinc-300">Web sitenizi, uygulamanızı veya sosyal medya kampanyanızı binlerce gerçek kullanıcıya 15-30 saniye boyunca doğrudan izletin.</p>
+            <div id="legal-modal-content" class="p-5 overflow-y-auto space-y-4">
+                <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+                    <h4 class="text-sm font-bold text-emerald-400">1. Kullanım Koşulları ve Adil İzleme</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed">Platformumuzda her kullanıcı yalnızca tek bir gerçek hesap açabilir. Otomatik tıklama yazılımları (bot), VPN/Proxy veya çoklu hesap kullanımı tespit edildiğinde bakiye iptal edilir.</p>
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Marka / Firma Adı</label>
-                        <input type="text" id="sponsor-brand" required placeholder="Örn: Nova Teknoloji" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">İletişim E-Posta / Telefon</label>
-                        <input type="text" id="sponsor-contact" required placeholder="iletisim@firma.com" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
-                    </div>
+                <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+                    <h4 class="text-sm font-bold text-amber-400">2. Alt Limit ve Çekim Kuralları</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed">Minimum çekim tutarı <strong class="text-white">₺50.00</strong>'dir. Ödemeler banka havalesi/EFT (IBAN), Papara ve USDT üzerinden işleme alınır. Hatalı IBAN veya hesap bilgisinden kullanıcı sorumludur.</p>
                 </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Reklam Paketi Seçimi</label>
-                    <select id="sponsor-package" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
-                        <option value="Başlangıç: 1.000 İzlenme (15 sn) - ₺1.500">Başlangıç: 1.000 İzlenme (15 sn) — ₺1.500</option>
-                        <option value="Standart: 5.000 İzlenme (15 sn) - ₺6.500">Standart: 5.000 İzlenme (15 sn) — ₺6.500</option>
-                        <option value="Kurumsal: 20.000 İzlenme (20 sn) - ₺22.000">Kurumsal: 20.000 İzlenme (20 sn) — ₺22.000</option>
-                    </select>
+                <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+                    <h4 class="text-sm font-bold text-sky-400">3. Gizlilik Politikası</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed">Üyelik ve ödeme taleplerinde paylaştığınız e-posta ve IBAN bilgileri yalnızca kimlik doğrulama ve ödeme transferi amacıyla şifreli bulut altyapımızda saklanır, üçüncü taraflarla paylaşılmaz.</p>
                 </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Tanıtılacak Bağlantı (URL)</label>
-                    <input type="url" id="sponsor-url" required placeholder="https://siteniz.com" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-emerald-500">
-                </div>
-
-                <div class="pt-2 flex gap-3">
-                    <button type="button" onclick="closeAdvertiseModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs cursor-pointer">
-                        Vazgeç
-                    </button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
-                        Reklam Talebi Gönder
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL 6: YASAL METİNLER (ONAY İÇİN GEREKLİ) -->
-    <!-- ========================================== -->
-    <div id="legal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
-                <h3 id="legal-modal-title" class="text-base font-bold text-white">Kullanım Koşulları</h3>
-                <button onclick="closeLegalModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <div id="legal-modal-body" class="p-5 text-xs text-zinc-300 space-y-3 max-h-[65vh] overflow-y-auto leading-relaxed">
-                <!-- Dinamik içerik -->
             </div>
         </div>
     </div>
 
-    <!-- JavaScript Uygulama Mantığı -->
+    <!-- =====================================================================
+         UYGULAMA MANTIĞI VE STATE YÖNETİMİ
+    ====================================================================== -->
     <script>
-        // Sabitler ve Varsayılan Reklam Havuzu
-        const DAILY_LIMIT = 20;
-        const MIN_WITHDRAW = 50.00;
-        const STORAGE_KEY = 'easy_money_live_state_v4';
-        const SB_CONFIG_KEY = 'easy_money_sb_config';
-
-        // Gömülü Canlı Supabase Veritabanı Bilgileri
-        const DEFAULT_SB_URL = 'https://xevrntrxdtsvduduexge.supabase.co';
-        const DEFAULT_SB_KEY = 'sb_publishable_xFOuVN72IHmda7Tv7s7_DQ_Tbxy7cBx';
-
-        let supabaseClient = null;
-        let authMode = 'login';
-        let currentAd = null;
-        let adTimerInterval = null;
-        let remainingSeconds = 0;
-        let isAdCompleted = false;
-        let isClaimingReward = false;
-
+        // Varsayılan Sponsorlu Video Reklam Havuzu (Gerçek MP4 Video & Yönlendirme Destekli)
         const DEFAULT_ADS = [
             {
                 id: 'ad-1',
-                title: 'Kripto & Finans Borsa Video Tanıtımı',
-                sponsor: 'NovaExchange',
-                category: 'Video Reklam',
+                title: 'Kripto & Finans Platformu Tanıtımı',
+                sponsor: 'NovaExchange TR',
+                category: 'Finans & Borsa',
                 duration: 15,
-                reward: 0.75,
-                headline: 'Yeni Nesil Komisyonsuz İşlem Platformu',
-                description: 'Tanıtım videosu oynatılıyor. Ödülünüz için geri sayımın tamamlanmasını bekleyin.',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-                targetUrl: '',
-                icon: 'trending-up'
+                reward: 1.50,
+                headline: 'Yeni Nesil Dijital Varlık Platformu ile Tanışın!',
+                description: 'Sıfır komisyon avantajı ve anında TL yatırma/çekme hızıyla güvenli işlem deneyimi.',
+                targetUrl: 'https://example.com/nova-exchange',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
             },
             {
                 id: 'ad-2',
-                title: 'Mobil Strateji Oyunu Fragmanı',
-                sponsor: 'ApexGames',
-                category: 'Video Reklam',
+                title: 'Yeni Mobil Strateji Oyunu Fragmanı',
+                sponsor: 'ApexGames Studio',
+                category: 'Oyun & Eğlence',
                 duration: 20,
-                reward: 1.00,
-                headline: 'Galaksi İmparatorluğunu Kurmaya Hazır Mısın?',
-                description: 'Oyun tanıtım videosu oynatılıyor. Süre dolduğunda bakiyeniz anında tanımlanır.',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-                targetUrl: '',
-                icon: 'gamepad-2'
+                reward: 2.25,
+                headline: 'İmparatorluğunu Kur, Çevrimiçi Turnuvalara Katıl!',
+                description: 'Ücretsiz indir, başlangıç paketini al ve küresel sıralamada yerini kap.',
+                targetUrl: 'https://example.com/apex-games',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
             },
             {
                 id: 'ad-3',
-                title: 'Bulut Depolama & VPN Kampanyası',
-                sponsor: 'ShieldNet',
-                category: 'Sponsorlu',
-                duration: 10,
-                reward: 0.50,
-                headline: 'Verilerinizi Askeri Düzeyde Şifreleyin',
-                description: 'Yüksek hızlı sunucular ile internette güvenle gezinin. Kısa tanıtım reklamı.',
-                videoUrl: '',
-                targetUrl: '',
-                icon: 'shield-check'
+                title: 'Bulut Depolama ve VPN Güvenlik Paketi',
+                sponsor: 'ShieldNet Pro',
+                category: 'Teknoloji & Yazılım',
+                duration: 12,
+                reward: 1.10,
+                headline: 'Tüm Cihazlarınızda %100 Şifreli İnternet Özgürlüğü',
+                description: 'Tek hesapla 5 cihazda yüksek hızlı VPN ve 2 TB şifreli bulut yedekleme.',
+                targetUrl: 'https://example.com/shieldnet',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'
             }
         ];
+
+        // Akıllı Görev Duvarı (Smart Offerwall) Görevleri
+        const SMART_OFFERWALL_TASKS = [
+            {
+                id: 'ow-task-1',
+                provider: 'Sponsor Ağı #1',
+                badge: 'Hızlı Onay',
+                title: 'Partner Kampanya Sayfasını Ziyaret Et & İncele',
+                description: 'Sponsor bağlantısını yeni sekmede açın ve sayfayı 15 saniye boyunca inceleyin.',
+                reward: 1.85,
+                duration: 15
+            },
+            {
+                id: 'ow-task-2',
+                provider: 'Sponsor Ağı #2',
+                badge: 'Yüksek Ödül',
+                title: 'Günün Öne Çıkan Uygulama / Ürün Teklifi',
+                description: 'Reklamveren tanıtım sayfasına göz atın ve geri sayım tamamlandığında ödülünüzü alın.',
+                reward: 2.50,
+                duration: 20
+            },
+            {
+                id: 'ow-task-3',
+                provider: 'Sponsor Ağı #3',
+                badge: 'Günlük Bonus',
+                title: 'Ekstra Sponsor Gösterim & Keşif Görevi',
+                description: 'Partner ağımızdaki güncel fırsatı görüntüleyerek günlük kazancınızı artırın.',
+                reward: 1.40,
+                duration: 12
+            }
+        ];
+
+        // Önceden Tanımlı Canlı Bulut Veritabanı Bilgileri (Tüm Ziyaretçiler İçin Aktif)
+        const DEFAULT_CLOUD_CONFIG = {
+            url: 'https://xevrntrxdtsvduduexge.supabase.co',
+            key: 'sb_publishable_xFOuVN72IHmda7Tv7s7_DQ_Tbxy7cBx'
+        };
+
+        // Bulut Veritabanı (Supabase) İstemcisi ve Yapılandırması
+        let supabaseClient = null;
+        let cloudConfig = {
+            url: localStorage.getItem('easymoney_sb_url') || DEFAULT_CLOUD_CONFIG.url,
+            key: localStorage.getItem('easymoney_sb_key') || DEFAULT_CLOUD_CONFIG.key
+        };
 
         // Uygulama Durumu (State)
         let appState = {
             user: null,
             adminPassword: 'admin123',
             offerwallUrl: '',
-            adsterraCode: '<script>\n  atOptions = {\n    \'key\' : \'67180894a120891e1cd8e2a358d9254d\',\n    \'format\' : \'iframe\',\n    \'height\' : 60,\n    \'width\' : 468,\n    \'params\' : {}\n  };\n</scr' + 'ipt>\n<script data-cfasync="false" src="https://bicea.org/22/67180894a120891e1cd8e2a358d9254d"></scr' + 'ipt>',
+            offerwallUrl2: '',
+            adsterraDirectUrl: '',
+            activeOfferwallTab: 'smart-wall',
+            adsterraCode: '<script>atOptions = {"key" : "67180894a120891e1cd8e2a358d9254d","format" : "iframe","height" : 60,"width" : 468,"params" : {}};</scr' + 'ipt><script data-cfasync="false" src="https://bicea.org/22/67180894a120891e1cd8e2a358d9254d"></scr' + 'ipt>',
             ads: [...DEFAULT_ADS],
             sponsorRequests: [],
             balance: 0.00,
@@ -787,370 +736,651 @@ alter table sponsor_requests disable row level security;</textarea>
         };
 
         let isAdminAuthenticated = false;
+        let currentAd = null;
+        let adTimerInterval = null;
+        let remainingSeconds = 0;
 
-        // Uygulamayı Başlat
-        window.onload = async function () {
-            loadLocalState();
-            initSupabaseFromConfig();
-            if (supabaseClient) {
-                await syncInitialCloudData();
-            }
-            renderAll();
-            lucide.createIcons();
-        };
-
-        // Supabase İstemcisini Başlat
-        function initSupabaseFromConfig() {
-            let url = DEFAULT_SB_URL;
-            let key = DEFAULT_SB_KEY;
-            try {
-                const raw = localStorage.getItem(SB_CONFIG_KEY);
-                if (raw) {
-                    const cfg = JSON.parse(raw);
-                    if (cfg.url && cfg.key) {
-                        url = cfg.url;
-                        key = cfg.key;
+        // =====================================================================
+        // BULUT VERİTABANI (SUPABASE) BAŞLATMA & SENKRONİZASYON
+        // =====================================================================
+        function initCloudClient() {
+            const statusText = document.getElementById('cloud-status-text');
+            const badge = document.getElementById('admin-cloud-badge');
+            if (cloudConfig.url && cloudConfig.key && window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(cloudConfig.url, cloudConfig.key);
+                    if (statusText) statusText.textContent = 'Bulut Sunucu Aktif';
+                    if (badge) {
+                        badge.textContent = 'Bulut Bağlı (Canlı)';
+                        badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400';
                     }
+                    return true;
+                } catch (err) {
+                    console.error('Supabase başlatma hatası:', err);
                 }
-            } catch (e) {}
+            }
+            if (statusText) statusText.textContent = 'Yerel Mod';
+            if (badge) {
+                badge.textContent = 'Yerel Mod (Bağlı Değil)';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400';
+            }
+            return false;
+        }
 
-            const urlInput = document.getElementById('sb-url-input');
-            const keyInput = document.getElementById('sb-key-input');
-            if (urlInput) urlInput.value = url;
-            if (keyInput) keyInput.value = key;
-
-            if (url && key && window.supabase) {
-                supabaseClient = window.supabase.createClient(url, key);
-                updateDbBadge(true);
+        function saveCloudConfig() {
+            const url = document.getElementById('admin-sb-url').value.trim();
+            const key = document.getElementById('admin-sb-key').value.trim();
+            if (!url || !key) {
+                showToast('Lütfen Project URL ve Anon Key alanlarını doldurun.', 'error');
+                return;
+            }
+            cloudConfig = { url, key };
+            localStorage.setItem('easymoney_sb_url', url);
+            localStorage.setItem('easymoney_sb_key', key);
+            if (initCloudClient()) {
+                showToast('Bulut veritabanı bağlantısı başarıyla kuruldu!', 'success');
+                syncCloudData();
             } else {
-                updateDbBadge(false);
+                showToast('Bağlantı bilgileri geçersiz görünüyor.', 'error');
             }
         }
 
-        function updateDbBadge(connected) {
-            const badge = document.getElementById('db-connection-badge');
-            if (!badge) return;
-            if (connected) {
-                badge.textContent = 'Bulut Bağlı (Canlı)';
-                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold';
-            } else {
-                badge.textContent = 'Yerel Depolama';
-                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400';
-            }
+        function resetCloudConfig() {
+            localStorage.removeItem('easymoney_sb_url');
+            localStorage.removeItem('easymoney_sb_key');
+            cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
+            supabaseClient = null;
+            document.getElementById('admin-sb-url').value = cloudConfig.url;
+            document.getElementById('admin-sb-key').value = cloudConfig.key;
+            initCloudClient();
+            showToast('Varsayılan canlı bulut bağlantısına dönüldü.', 'info');
         }
 
-        // Bulut Veritabanından İlk Verileri Çek
-        async function syncInitialCloudData() {
+        function copySqlSchema() {
+            const sqlText = document.getElementById('supabase-sql-code').innerText;
+            const temp = document.createElement('textarea');
+            temp.value = sqlText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('SQL kurulum kodu panoya kopyalandı!', 'success');
+        }
+
+        async function syncCloudData() {
             if (!supabaseClient) return;
             try {
-                const { data: sessionData } = await supabaseClient.auth.getSession();
-                if (sessionData && sessionData.session && sessionData.session.user) {
-                    const authUser = sessionData.session.user;
-                    await loadUserProfileFromCloud(authUser);
-                }
-
-                const { data: cloudAds } = await supabaseClient.from('ads').select('*');
-                if (cloudAds && cloudAds.length > 0) {
-                    appState.ads = cloudAds.map(a => ({
+                const { data: adsData } = await supabaseClient.from('ads').select('*');
+                if (adsData && adsData.length > 0) {
+                    appState.ads = adsData.map(a => ({
                         id: a.id,
                         title: a.title,
                         sponsor: a.sponsor,
-                        category: a.category || 'Sponsorlu',
+                        category: a.category,
                         duration: a.duration,
                         reward: Number(a.reward),
                         headline: a.headline,
                         description: a.description,
-                        videoUrl: a.video_url || '',
-                        targetUrl: a.target_url || '',
-                        icon: 'sparkles'
+                        targetUrl: a.target_url,
+                        videoUrl: a.video_url || DEFAULT_ADS[0].videoUrl
                     }));
                 }
 
-                const { data: cloudWithdrawals } = await supabaseClient.from('withdrawals').select('*').order('created_at', { ascending: false });
-                if (cloudWithdrawals) {
-                    appState.withdrawalRequests = cloudWithdrawals;
-                }
+                const { data: sessionData } = await supabaseClient.auth.getSession();
+                if (sessionData && sessionData.session && sessionData.session.user) {
+                    const sbUser = sessionData.session.user;
+                    const { data: profile } = await supabaseClient
+                        .from('profiles')
+                        .select('*')
+                        .eq('id', sbUser.id)
+                        .single();
 
-                const { data: cloudSponsors } = await supabaseClient.from('sponsor_requests').select('*').order('id', { ascending: false });
-                if (cloudSponsors) {
-                    appState.sponsorRequests = cloudSponsors;
-                }
-            } catch (err) {
-                console.warn('Bulut senkronizasyon uyarısı:', err);
-            }
-        }
-
-        async function loadUserProfileFromCloud(authUser) {
-            if (!supabaseClient || !authUser) return;
-            const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', authUser.id).single();
-            const fullName = (profile && profile.full_name) || (authUser.user_metadata && authUser.user_metadata.full_name) || authUser.email.split('@')[0];
-            appState.user = { id: authUser.id, name: fullName, email: authUser.email };
-
-            if (profile) {
-                appState.balance = Number(profile.balance) || 0;
-                appState.totalWatched = Number(profile.total_watched) || 0;
-                appState.dailyWatched = Number(profile.daily_watched) || 0;
-            } else {
-                await supabaseClient.from('profiles').upsert({
-                    id: authUser.id,
-                    full_name: fullName,
-                    email: authUser.email,
-                    balance: appState.balance,
-                    total_watched: appState.totalWatched,
-                    daily_watched: appState.dailyWatched
-                });
-            }
-        }
-
-        // Yerel Depolamayı Yükle ve Kaydet
-        function loadLocalState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    appState = { ...appState, ...parsed };
-                    if (!appState.ads || appState.ads.length === 0) {
-                        appState.ads = [...DEFAULT_ADS];
+                    if (profile) {
+                        appState.user = {
+                            id: sbUser.id,
+                            name: profile.full_name || sbUser.email.split('@')[0],
+                            email: sbUser.email
+                        };
+                        appState.balance = Number(profile.balance || 0);
+                        appState.totalWatched = Number(profile.total_watched || 0);
+                        appState.dailyWatched = Number(profile.daily_watched || 0);
                     }
                 }
-            } catch (e) {}
+
+                const { data: wData } = await supabaseClient
+                    .from('withdrawals')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (wData) {
+                    appState.withdrawalRequests = wData;
+                }
+
+                const { data: srData } = await supabaseClient
+                    .from('sponsor_requests')
+                    .select('*')
+                    .order('id', { ascending: false });
+                if (srData) {
+                    appState.sponsorRequests = srData;
+                }
+
+                saveState();
+                renderAll();
+            } catch (e) {
+                console.warn('Bulut senkronizasyon uyarısı:', e);
+            }
+        }
+
+        // Yerel Depolamadan Yükle & Kaydet
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('easymoney_platform_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                console.error('Veri yükleme hatası:', e);
+            }
         }
 
         function saveState() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {}
+                localStorage.setItem('easymoney_platform_v2', JSON.stringify(appState));
+            } catch (e) {
+                console.error('Veri kaydetme hatası:', e);
+            }
         }
 
-        // Tüm Arayüzü Güncelle
-        function renderAll() {
-            document.getElementById('header-balance').textContent = formatCurrency(appState.balance);
-            document.getElementById('stat-balance').textContent = formatCurrency(appState.balance);
-            document.getElementById('stat-watched').textContent = appState.totalWatched;
-            document.getElementById('stat-daily').textContent = `${appState.dailyWatched} / ${DAILY_LIMIT}`;
-            document.getElementById('header-daily-limit').textContent = `${appState.dailyWatched}/${DAILY_LIMIT}`;
-
-            const withdrawPct = Math.min(100, Math.round((appState.balance / MIN_WITHDRAW) * 100));
-            document.getElementById('withdraw-progress-text').textContent = `%${withdrawPct}`;
-            document.getElementById('withdraw-progress-bar').style.width = `${withdrawPct}%`;
-
-            const dailyPct = Math.min(100, Math.round((appState.dailyWatched / DAILY_LIMIT) * 100));
-            document.getElementById('daily-progress-text').textContent = `%${dailyPct}`;
-            document.getElementById('daily-progress-bar').style.width = `${dailyPct}%`;
-
-            const headerUsername = document.getElementById('header-username');
-            if (appState.user) {
-                headerUsername.textContent = appState.user.name;
-            } else {
-                headerUsername.textContent = 'Giriş Yap';
-            }
-
-            renderAdsGrid();
-            renderOfferwall();
-            renderAdsterraBanner();
-            renderHistoryLists();
-            if (isAdminAuthenticated) {
-                renderAdminLists();
-            }
-            lucide.createIcons();
-        }
-
+        // Para Formatlayıcı
         function formatCurrency(amount) {
             return '₺' + Number(amount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
-        // Reklam Kartlarını Oluştur
+        // Bildirim (Toast) Gösterici
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-300',
+                error: 'bg-rose-950/95 border-rose-500/40 text-rose-300',
+                info: 'bg-zinc-900/95 border-zinc-700 text-zinc-200'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // =====================================================================
+        // ARAYÜZ GÜNCELLEME FONKSİYONLARI
+        // =====================================================================
+        function renderAll() {
+            updateAuthUI();
+            updateStatsUI();
+            renderAdsGrid();
+            renderOfferwall();
+            renderAdsterraBanner();
+            renderHistory();
+            if (isAdminAuthenticated) {
+                renderAdminTables();
+            }
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function updateAuthUI() {
+            const loggedOutBox = document.getElementById('auth-logged-out');
+            const loggedInBox = document.getElementById('auth-logged-in');
+            const userNameEl = document.getElementById('user-display-name');
+            if (!loggedOutBox || !loggedInBox) return;
+
+            if (appState.user) {
+                loggedOutBox.classList.add('hidden');
+                loggedInBox.classList.remove('hidden');
+                if (userNameEl) userNameEl.textContent = appState.user.name;
+            } else {
+                loggedOutBox.classList.remove('hidden');
+                loggedInBox.classList.add('hidden');
+            }
+        }
+
+        function updateStatsUI() {
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            setText('header-balance', formatCurrency(appState.balance));
+            setText('hero-balance', formatCurrency(appState.balance));
+            setText('withdraw-available-balance', formatCurrency(appState.balance));
+            setText('stat-total-watched', appState.totalWatched);
+            setText('stat-daily-watched', appState.dailyWatched);
+            setText('stat-active-ads', appState.ads.length);
+        }
+
         function renderAdsGrid() {
             const grid = document.getElementById('ads-grid');
             if (!grid) return;
+            if (!appState.ads || appState.ads.length === 0) {
+                grid.innerHTML = `<div class="col-span-full p-8 text-center rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-400 text-sm">Şu anda aktif sponsor reklam bulunmuyor. Yönetici panelinden yeni reklam ekleyebilirsiniz.</div>`;
+                return;
+            }
+
             grid.innerHTML = appState.ads.map(ad => `
-                <div class="p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800/80 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-4 shadow-lg">
-                    <div class="space-y-2.5">
+                <div class="group rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-emerald-500/40 p-5 flex flex-col justify-between transition-all shadow-lg">
+                    <div class="space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${escapeHtml(ad.category || 'Sponsorlu')}</span>
-                            <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-lg">+${formatCurrency(ad.reward)}</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 text-[11px] font-medium">${ad.category}</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                                +${formatCurrency(ad.reward)}
+                            </span>
                         </div>
-                        <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(ad.title)}</h3>
-                        <p class="text-xs text-zinc-400 line-clamp-2">${escapeHtml(ad.description)}</p>
+                        <div>
+                            <h4 class="text-base font-bold text-white group-hover:text-emerald-400 transition-colors line-clamp-1">${ad.title}</h4>
+                            <p class="text-xs text-zinc-400 mt-1 line-clamp-2">${ad.description}</p>
+                        </div>
                     </div>
-                    <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
-                        <div class="flex items-center gap-1.5 text-xs text-zinc-400">
-                            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
-                            <span>${ad.duration} saniye</span>
+
+                    <div class="mt-5 pt-4 border-t border-zinc-800/80 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 text-xs text-zinc-400">
+                            <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i> ${ad.duration} sn</span>
+                            <span class="truncate max-w-[110px] text-zinc-500">${ad.sponsor}</span>
                         </div>
-                        <button onclick="startAdWatch('${ad.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
+                        <button onclick="openWatchModal('${ad.id}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-emerald-500/10">
                             <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                            <span>İzle & Kazan</span>
+                            İzle & Kazan
                         </button>
                     </div>
                 </div>
             `).join('');
         }
 
-        // Offerwall (Reklam Ağı) Alanını Render Et
+        function switchOfferwallTab(tabId) {
+            appState.activeOfferwallTab = tabId;
+            saveState();
+            renderOfferwall();
+            if (window.lucide) lucide.createIcons();
+        }
+
         function renderOfferwall() {
+            const tabsEl = document.getElementById('offerwall-provider-tabs');
             const container = document.getElementById('offerwall-container');
             const badge = document.getElementById('offerwall-status-badge');
-            if (!container || !badge) return;
+            if (!tabsEl || !container) return;
 
-            if (appState.offerwallUrl && appState.offerwallUrl.trim() !== '') {
-                badge.textContent = 'Canlı Bağlantı Aktif';
-                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
-                container.className = 'rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden';
-                container.innerHTML = `<iframe src="${escapeHtml(appState.offerwallUrl.trim())}" class="w-full h-[540px] border-0" loading="lazy"></iframe>`;
-            } else {
-                badge.textContent = 'Demo Modu (Admin Panelinden Bağlanabilir)';
-                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
-                container.className = 'rounded-xl bg-zinc-950 border border-dashed border-zinc-800 p-6 text-center';
-                container.innerHTML = `
-                    <p class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
-                        Yönetici panelindeki <strong>"Reklam & Ağ Ayarları"</strong> sekmesinden reklam ağınızın verdiği <strong>Offerwall URL</strong> adresini girdiğinizde burada otomatik olarak canlı reklam duvarı açılır.
-                    </p>
+            const providers = [
+                { id: 'smart-wall', label: 'Akıllı Görev Duvarı (Aktif)', icon: 'sparkles' },
+                { id: 'provider-1', label: appState.offerwallUrl ? 'Partner Ağ #1 (Canlı)' : 'Partner Ağ #1 (Monlix/TimeWall)', icon: 'globe' },
+                { id: 'provider-2', label: appState.offerwallUrl2 ? 'Partner Ağ #2 (Canlı)' : 'Partner Ağ #2 (Bitcotasks/AdGate)', icon: 'award' }
+            ];
+
+            tabsEl.innerHTML = providers.map(p => {
+                const isActive = appState.activeOfferwallTab === p.id;
+                return `
+                    <button onclick="switchOfferwallTab('${p.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${isActive ? 'bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20' : 'bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white'}">
+                        <i data-lucide="${p.icon}" class="w-3.5 h-3.5"></i>
+                        ${p.label}
+                    </button>
                 `;
+            }).join('');
+
+            if (appState.activeOfferwallTab === 'provider-1') {
+                if (appState.offerwallUrl) {
+                    if (badge) {
+                        badge.textContent = 'Canlı Ağ #1 Bağlı';
+                        badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
+                    }
+                    container.innerHTML = `<iframe src="${appState.offerwallUrl}" class="w-full h-[540px] border-0 bg-white" title="Partner Offerwall 1" loading="lazy"></iframe>`;
+                } else {
+                    if (badge) {
+                        badge.textContent = 'URL Bekleniyor';
+                        badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
+                    }
+                    container.innerHTML = `
+                        <div class="p-8 text-center space-y-2">
+                            <p class="text-sm font-semibold text-zinc-300">Partner Ağ #1 Henüz Bağlanmadı</p>
+                            <p class="text-xs text-zinc-500 max-w-md mx-auto">Monlix, TimeWall veya AdGate hesabınızdan aldığınız Offerwall URL adresini Yönetici Paneli &gt; Reklam &amp; Ağ Ayarları sekmesinden ekleyebilirsiniz.</p>
+                        </div>
+                    `;
+                }
+                return;
             }
+
+            if (appState.activeOfferwallTab === 'provider-2') {
+                if (appState.offerwallUrl2) {
+                    if (badge) {
+                        badge.textContent = 'Canlı Ağ #2 Bağlı';
+                        badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
+                    }
+                    container.innerHTML = `<iframe src="${appState.offerwallUrl2}" class="w-full h-[540px] border-0 bg-white" title="Partner Offerwall 2" loading="lazy"></iframe>`;
+                } else {
+                    if (badge) {
+                        badge.textContent = 'URL Bekleniyor';
+                        badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
+                    }
+                    container.innerHTML = `
+                        <div class="p-8 text-center space-y-2">
+                            <p class="text-sm font-semibold text-zinc-300">Partner Ağ #2 Henüz Bağlanmadı</p>
+                            <p class="text-xs text-zinc-500 max-w-md mx-auto">İkinci bir reklam ağı (Bitcotasks, Torox vb.) URL adresini Yönetici Paneli üzerinden ekleyerek çift duvar sunabilirsiniz.</p>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            if (badge) {
+                badge.textContent = 'Aktif Görev Duvarı';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
+            }
+
+            container.innerHTML = `
+                <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    ${SMART_OFFERWALL_TASKS.map(task => `
+                        <div class="p-4 rounded-xl bg-zinc-900/90 border border-zinc-800 hover:border-amber-500/40 flex flex-col justify-between gap-3 transition-all">
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">${task.badge}</span>
+                                    <span class="text-xs font-extrabold text-emerald-400">+${formatCurrency(task.reward)}</span>
+                                </div>
+                                <h4 class="text-sm font-bold text-white leading-snug">${task.title}</h4>
+                                <p class="text-[11px] text-zinc-400 leading-relaxed">${task.description}</p>
+                            </div>
+                            <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
+                                <span class="text-[11px] text-zinc-500 flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3 h-3 text-amber-400"></i> ${task.duration} sn
+                                </span>
+                                <button onclick="startSmartOfferwallTask('${task.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[11px] cursor-pointer transition-colors">
+                                    Görevi Başlat
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
         }
 
-        // Adsterra Reklam Kodunu Render Et
+        function startSmartOfferwallTask(taskId) {
+            if (!appState.user) {
+                showToast('Offerwall görevlerinden kazanç elde etmek için önce giriş yapmalısınız.', 'error');
+                openAuthModal();
+                return;
+            }
+            const task = SMART_OFFERWALL_TASKS.find(t => t.id === taskId);
+            if (!task) return;
+
+            const targetLink = appState.adsterraDirectUrl || 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d';
+            currentAd = {
+                id: task.id,
+                title: task.title,
+                sponsor: task.provider,
+                category: 'Offerwall Görevi',
+                duration: task.duration,
+                reward: task.reward,
+                headline: task.title,
+                description: task.description,
+                targetUrl: targetLink,
+                videoUrl: DEFAULT_ADS[0].videoUrl
+            };
+
+            document.getElementById('watch-ad-category').textContent = 'Offerwall • ' + task.badge;
+            document.getElementById('watch-ad-title').textContent = task.title;
+            document.getElementById('watch-ad-sponsor').textContent = 'Sağlayıcı: ' + task.provider;
+            document.getElementById('watch-ad-headline').textContent = task.title;
+            document.getElementById('watch-ad-description').textContent = task.description;
+            document.getElementById('watch-ad-reward').textContent = '+' + formatCurrency(task.reward);
+
+            const visitBtn = document.getElementById('watch-ad-visit-btn');
+            visitBtn.href = targetLink;
+
+            const playerContainer = document.getElementById('watch-video-player-container');
+            playerContainer.innerHTML = buildVideoPlayerHtml(currentAd);
+
+            const modalAdsterraSlot = document.getElementById('modal-adsterra-slot');
+            if (modalAdsterraSlot && appState.adsterraCode) {
+                injectExecutableScripts(modalAdsterraSlot, appState.adsterraCode);
+            }
+
+            remainingSeconds = task.duration;
+            const totalDuration = task.duration;
+            const progressBar = document.getElementById('watch-progress-bar');
+            const timerText = document.getElementById('watch-timer-text');
+            const claimBtn = document.getElementById('claim-reward-btn');
+
+            progressBar.style.width = '0%';
+            timerText.textContent = `${remainingSeconds} sn kaldı`;
+            claimBtn.disabled = true;
+            claimBtn.className = 'w-full py-3 rounded-xl bg-zinc-800 text-zinc-500 font-bold text-sm transition-all cursor-not-allowed';
+            claimBtn.innerHTML = `<span>Ödülü Almak İçin Reklamı Tamamlayın (${remainingSeconds}s)</span>`;
+
+            document.getElementById('watch-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+
+            if (adTimerInterval) clearInterval(adTimerInterval);
+            adTimerInterval = setInterval(() => {
+                remainingSeconds--;
+                const elapsed = totalDuration - remainingSeconds;
+                const percent = Math.min(100, Math.round((elapsed / totalDuration) * 100));
+                progressBar.style.width = percent + '%';
+
+                if (remainingSeconds > 0) {
+                    timerText.textContent = `${remainingSeconds} sn kaldı`;
+                    claimBtn.innerHTML = `<span>Ödülü Almak İçin Reklamı Tamamlayın (${remainingSeconds}s)</span>`;
+                } else {
+                    clearInterval(adTimerInterval);
+                    timerText.textContent = 'Tamamlandı!';
+                    progressBar.style.width = '100%';
+                    claimBtn.disabled = false;
+                    claimBtn.className = 'w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-all cursor-pointer shadow-lg shadow-emerald-500/20';
+                    claimBtn.innerHTML = `<span>Ödülü Bakiyeme Ekle (+${formatCurrency(task.reward)})</span>`;
+                }
+            }, 1000);
+        }
+
+        function injectExecutableScripts(container, rawHtml) {
+            container.innerHTML = '';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'w-full flex flex-col items-center justify-center overflow-x-auto';
+            wrapper.innerHTML = rawHtml;
+
+            const scripts = Array.from(wrapper.querySelectorAll('script'));
+            scripts.forEach(oldScript => {
+                const newScript = document.createElement('script');
+                Array.from(oldScript.attributes).forEach(attr => {
+                    newScript.setAttribute(attr.name, attr.value);
+                });
+                if (oldScript.innerHTML) {
+                    newScript.textContent = oldScript.innerHTML;
+                }
+                oldScript.parentNode.replaceChild(newScript, oldScript);
+            });
+
+            container.appendChild(wrapper);
+        }
+
         function renderAdsterraBanner() {
             const section = document.getElementById('adsterra-banner-section');
-            const slot = document.getElementById('adsterra-code-slot');
-            if (!section || !slot) return;
+            const container = document.getElementById('adsterra-banner-container');
+            if (!section || !container) return;
 
-            if (!appState.adsterraCode || appState.adsterraCode.trim() === '') {
+            if (appState.adsterraCode && appState.adsterraCode.trim() !== '') {
+                section.classList.remove('hidden');
+                if (container.dataset.renderedCode === appState.adsterraCode) return;
+                container.dataset.renderedCode = appState.adsterraCode;
+                injectExecutableScripts(container, appState.adsterraCode);
+            } else {
                 section.classList.add('hidden');
-                slot.innerHTML = '';
+                container.innerHTML = '';
+                delete container.dataset.renderedCode;
+            }
+        }
+
+        function getYouTubeEmbedUrl(url) {
+            if (!url) return null;
+            const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            const match = url.match(regExp);
+            return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1` : null;
+        }
+
+        function buildVideoPlayerHtml(ad) {
+            const ytEmbed = getYouTubeEmbedUrl(ad.videoUrl);
+            if (ytEmbed) {
+                return `<iframe src="${ytEmbed}" class="w-full h-full border-0 pointer-events-none" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            }
+            const videoSrc = ad.videoUrl || DEFAULT_ADS[0].videoUrl;
+            return `
+                <video id="active-ad-video" class="w-full h-full object-cover" autoplay muted loop playsinline>
+                    <source src="${videoSrc}" type="video/mp4">
+                    Tarayıcınız video oynatmayı desteklemiyor.
+                </video>
+            `;
+        }
+
+        function toggleAdVideoMute() {
+            const videoEl = document.getElementById('active-ad-video');
+            const btnEl = document.getElementById('watch-mute-btn');
+            if (!videoEl) {
+                showToast('Bu video kaynağında ses kontrolü otomatik yönetiliyor.', 'info');
                 return;
             }
+            videoEl.muted = !videoEl.muted;
+            if (btnEl) {
+                btnEl.innerHTML = videoEl.muted
+                    ? `<i data-lucide="volume-x" class="w-3.5 h-3.5"></i> Sesi Aç`
+                    : `<i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i> Sesi Kapat`;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
 
-            section.classList.remove('hidden');
-            slot.innerHTML = '';
-            const temp = document.createElement('div');
-            temp.innerHTML = appState.adsterraCode;
-            Array.from(temp.childNodes).forEach(node => {
-                if (node.nodeName === 'SCRIPT') {
-                    const s = document.createElement('script');
-                    Array.from(node.attributes).forEach(attr => s.setAttribute(attr.name, attr.value));
-                    if (node.textContent) s.textContent = node.textContent;
-                    slot.appendChild(s);
-                } else {
-                    slot.appendChild(node.cloneNode(true));
-                }
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            if (!listEl) return;
+            const items = [];
+
+            appState.earningsHistory.forEach(item => {
+                items.push({
+                    title: item.title,
+                    date: item.date,
+                    amount: `+${formatCurrency(item.amount)}`,
+                    badge: 'Reklam Kazancı',
+                    badgeClass: 'bg-emerald-500/15 text-emerald-400'
+                });
             });
-        }
 
-        // Video URL'sini Embed/Oynatıcı HTML'ine Dönüştür
-        function buildVideoPlayerHtml(url) {
-            if (!url) return '';
-            const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-            if (ytMatch && ytMatch[1]) {
-                return `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&controls=0&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-            }
-            return `<video class="w-full h-full object-cover" src="${escapeHtml(url)}" autoplay muted playsinline loop></video>`;
-        }
+            appState.withdrawalRequests.forEach(req => {
+                const statusColor = req.status === 'Ödendi' ? 'bg-emerald-500/15 text-emerald-400' :
+                                    req.status === 'Reddedildi' ? 'bg-rose-500/15 text-rose-400' :
+                                    'bg-amber-500/15 text-amber-400';
+                items.push({
+                    title: `Para Çekme (${req.method})`,
+                    date: req.date,
+                    amount: `-${formatCurrency(req.amount)}`,
+                    badge: req.status,
+                    badgeClass: statusColor
+                });
+            });
 
-        // Reklam İzleme Başlat
-        function startAdWatch(adId) {
-            if (appState.dailyWatched >= DAILY_LIMIT) {
-                showToast('Günlük maksimum reklam izleme kotasına (20/20) ulaştınız.', 'error');
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-xs text-zinc-500">Henüz işlem kaydınız bulunmuyor. İlk reklamı izleyerek kazanmaya başlayın!</div>`;
                 return;
             }
+
+            listEl.innerHTML = items.slice(0, 15).map(item => `
+                <div class="p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs sm:text-sm font-semibold text-white">${item.title}</p>
+                        <p class="text-[11px] text-zinc-500">${item.date}</p>
+                    </div>
+                    <div class="text-right flex flex-col items-end gap-1">
+                        <span class="text-xs sm:text-sm font-bold text-zinc-200">${item.amount}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-medium ${item.badgeClass}">${item.badge}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // =====================================================================
+        // REKLAM İZLEME & ÖDÜL KAZANMA AKIŞI
+        // =====================================================================
+        function openWatchModal(adId) {
+            if (!appState.user) {
+                showToast('Reklam izleyip kazanç elde etmek için önce giriş yapmalı veya üye olmalısınız.', 'error');
+                openAuthModal();
+                return;
+            }
+
             const ad = appState.ads.find(a => a.id === adId);
             if (!ad) return;
 
             currentAd = ad;
             remainingSeconds = ad.duration;
-            isAdCompleted = false;
-            isClaimingReward = false;
 
-            document.getElementById('modal-ad-title').textContent = ad.title;
-            document.getElementById('modal-ad-headline').textContent = ad.headline || ad.title;
-            document.getElementById('modal-ad-desc').textContent = ad.description;
-            document.getElementById('modal-reward-preview').textContent = `Ödül: +${formatCurrency(ad.reward)}`;
-            document.getElementById('modal-timer-badge').textContent = `${remainingSeconds} sn`;
-            document.getElementById('modal-progress-bar').style.width = '0%';
-            document.getElementById('modal-status-text').textContent = 'Reklam izleniyor...';
+            document.getElementById('watch-ad-category').textContent = ad.category;
+            document.getElementById('watch-ad-title').textContent = ad.title;
+            document.getElementById('watch-ad-sponsor').textContent = 'Sponsor: ' + ad.sponsor;
+            document.getElementById('watch-ad-headline').textContent = ad.headline;
+            document.getElementById('watch-ad-description').textContent = ad.description;
+            document.getElementById('watch-ad-reward').textContent = '+' + formatCurrency(ad.reward);
 
-            // Video Varsa Video Oynatıcıyı Aç
-            const videoWrapper = document.getElementById('modal-video-wrapper');
-            const videoContainer = document.getElementById('modal-video-container');
-            const campaignInfo = document.getElementById('modal-campaign-info');
-            if (ad.videoUrl && ad.videoUrl.trim() !== '') {
-                videoWrapper.classList.remove('hidden');
-                videoContainer.innerHTML = buildVideoPlayerHtml(ad.videoUrl.trim());
-                campaignInfo.classList.add('hidden');
-            } else {
-                videoWrapper.classList.add('hidden');
-                videoContainer.innerHTML = '';
-                campaignInfo.classList.remove('hidden');
+            const visitBtn = document.getElementById('watch-ad-visit-btn');
+            visitBtn.href = ad.targetUrl || '#';
+
+            const playerContainer = document.getElementById('watch-video-player-container');
+            playerContainer.innerHTML = buildVideoPlayerHtml(ad);
+
+            const modalAdsterraSlot = document.getElementById('modal-adsterra-slot');
+            if (modalAdsterraSlot && appState.adsterraCode) {
+                injectExecutableScripts(modalAdsterraSlot, appState.adsterraCode);
             }
 
-            // Modal İçine Adsterra Reklamını da Yükle
-            const modalAdSlot = document.getElementById('modal-adsterra-slot');
-            if (modalAdSlot && appState.adsterraCode) {
-                modalAdSlot.innerHTML = '';
-                const temp = document.createElement('div');
-                temp.innerHTML = appState.adsterraCode;
-                Array.from(temp.childNodes).forEach(node => {
-                    if (node.nodeName === 'SCRIPT') {
-                        const s = document.createElement('script');
-                        Array.from(node.attributes).forEach(attr => s.setAttribute(attr.name, attr.value));
-                        if (node.textContent) s.textContent = node.textContent;
-                        modalAdSlot.appendChild(s);
-                    } else {
-                        modalAdSlot.appendChild(node.cloneNode(true));
-                    }
-                });
-            }
-
+            const progressBar = document.getElementById('watch-progress-bar');
+            const timerText = document.getElementById('watch-timer-text');
             const claimBtn = document.getElementById('claim-reward-btn');
+
+            progressBar.style.width = '0%';
+            timerText.textContent = `${remainingSeconds} sn kaldı`;
             claimBtn.disabled = true;
-            claimBtn.textContent = 'Ödül Bekleniyor...';
-            claimBtn.className = 'px-4 py-2 rounded-xl bg-zinc-800 text-zinc-500 font-semibold text-xs sm:text-sm transition-all cursor-not-allowed';
+            claimBtn.className = 'w-full py-3 rounded-xl bg-zinc-800 text-zinc-500 font-bold text-sm transition-all cursor-not-allowed';
+            claimBtn.innerHTML = `<span>Ödülü Almak İçin Reklamı Tamamlayın (${remainingSeconds}s)</span>`;
 
-            const modal = document.getElementById('ad-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            document.getElementById('watch-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
 
-            if (ad.targetUrl) {
-                window.open(ad.targetUrl, '_blank', 'noopener,noreferrer');
-            }
-
-            clearInterval(adTimerInterval);
+            if (adTimerInterval) clearInterval(adTimerInterval);
             adTimerInterval = setInterval(() => {
                 remainingSeconds--;
                 const elapsed = ad.duration - remainingSeconds;
-                const pct = Math.min(100, Math.round((elapsed / ad.duration) * 100));
-                document.getElementById('modal-timer-badge').textContent = `${Math.max(0, remainingSeconds)} sn`;
-                document.getElementById('modal-progress-bar').style.width = `${pct}%`;
+                const percent = Math.min(100, Math.round((elapsed / ad.duration) * 100));
+                progressBar.style.width = percent + '%';
 
-                if (remainingSeconds <= 0) {
+                if (remainingSeconds > 0) {
+                    timerText.textContent = `${remainingSeconds} sn kaldı`;
+                    claimBtn.innerHTML = `<span>Ödülü Almak İçin Reklamı Tamamlayın (${remainingSeconds}s)</span>`;
+                } else {
                     clearInterval(adTimerInterval);
-                    isAdCompleted = true;
-                    document.getElementById('modal-status-text').textContent = 'Süre tamamlandı! Ödülünüzü alabilirsiniz.';
+                    timerText.textContent = 'Tamamlandı!';
+                    progressBar.style.width = '100%';
                     claimBtn.disabled = false;
-                    claimBtn.textContent = `+${formatCurrency(ad.reward)} Ödülü Al`;
-                    claimBtn.className = 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/20 cursor-pointer';
+                    claimBtn.className = 'w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-all cursor-pointer shadow-lg shadow-emerald-500/20';
+                    claimBtn.innerHTML = `<span>Ödülü Bakiyeme Ekle (+${formatCurrency(ad.reward)})</span>`;
                 }
             }, 1000);
         }
 
-        function attemptCloseAdModal() {
-            if (!isAdCompleted && adTimerInterval) {
-                clearInterval(adTimerInterval);
-                showToast('Reklam süresi dolmadan kapatıldığı için ödül kazanılmadı.', 'warning');
-            }
-            const videoContainer = document.getElementById('modal-video-container');
-            if (videoContainer) videoContainer.innerHTML = '';
-            const modal = document.getElementById('ad-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        function closeWatchModal() {
+            if (adTimerInterval) clearInterval(adTimerInterval);
+            const playerContainer = document.getElementById('watch-video-player-container');
+            if (playerContainer) playerContainer.innerHTML = '';
+            document.getElementById('watch-modal').classList.add('hidden');
             currentAd = null;
         }
 
-        // Ödülü Bakiyeye Ekle
         async function claimAdReward() {
-            if (!currentAd || !isAdCompleted || isClaimingReward) return;
-            isClaimingReward = true;
+            if (!currentAd || remainingSeconds > 0) return;
 
             const rewardAmount = Number(currentAd.reward);
             appState.balance = Number((appState.balance + rewardAmount).toFixed(2));
@@ -1158,15 +1388,12 @@ alter table sponsor_requests disable row level security;</textarea>
             appState.dailyWatched += 1;
 
             appState.earningsHistory.unshift({
-                id: 'earn-' + Date.now(),
                 title: currentAd.title,
                 amount: rewardAmount,
-                date: new Date().toLocaleString('tr-TR')
+                date: new Date().toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
             });
 
-            saveState();
-
-            if (supabaseClient && appState.user) {
+            if (supabaseClient && appState.user && appState.user.id) {
                 try {
                     await supabaseClient.from('profiles').upsert({
                         id: appState.user.id,
@@ -1177,553 +1404,512 @@ alter table sponsor_requests disable row level security;</textarea>
                         daily_watched: appState.dailyWatched,
                         updated_at: new Date().toISOString()
                     });
-                } catch (e) {}
+                } catch (err) {
+                    console.error('Bulut bakiye güncelleme hatası:', err);
+                }
             }
 
-            showToast(`Tebrikler! ${formatCurrency(rewardAmount)} bakiyenize eklendi.`, 'success');
-            const videoContainer = document.getElementById('modal-video-container');
-            if (videoContainer) videoContainer.innerHTML = '';
-            const modal = document.getElementById('ad-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            currentAd = null;
+            saveState();
             renderAll();
+            showToast(`Tebrikler! ${formatCurrency(rewardAmount)} bakiyenize eklendi.`, 'success');
+            closeWatchModal();
         }
 
-        // Geçmiş Sekmeleri
-        function switchHistoryTab(tab) {
-            const earnBtn = document.getElementById('tab-earnings-btn');
-            const withBtn = document.getElementById('tab-withdrawals-btn');
-            const earnContent = document.getElementById('tab-earnings-content');
-            const withContent = document.getElementById('tab-withdrawals-content');
+        // =====================================================================
+        // KULLANICI GİRİŞ & ÜYELİK SİSTEMİ
+        // =====================================================================
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
 
-            if (tab === 'earnings') {
-                earnBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer';
-                withBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
-                earnContent.classList.remove('hidden');
-                withContent.classList.add('hidden');
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('form-login');
+            const registerForm = document.getElementById('form-register');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                tabLogin.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-white shadow cursor-pointer';
+                tabRegister.className = 'flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white cursor-pointer';
             } else {
-                withBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer';
-                earnBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
-                withContent.classList.remove('hidden');
-                earnContent.classList.add('hidden');
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                tabRegister.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-white shadow cursor-pointer';
+                tabLogin.className = 'flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white cursor-pointer';
             }
         }
 
-        function renderHistoryLists() {
-            const earnList = document.getElementById('earnings-list');
-            if (earnList) {
-                if (appState.earningsHistory.length === 0) {
-                    earnList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Henüz reklam kazancı geçmişiniz bulunmuyor.</p>`;
-                } else {
-                    earnList.innerHTML = appState.earningsHistory.slice(0, 20).map(item => `
-                        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 flex items-center justify-between">
-                            <div>
-                                <p class="text-xs sm:text-sm font-semibold text-zinc-200">${escapeHtml(item.title)}</p>
-                                <span class="text-[11px] text-zinc-500">${escapeHtml(item.date)}</span>
-                            </div>
-                            <span class="text-xs sm:text-sm font-bold text-emerald-400">+${formatCurrency(item.amount)}</span>
-                        </div>
-                    `).join('');
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            if (!email) return;
+
+            if (supabaseClient) {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) {
+                    showToast('Giriş hatası: ' + error.message, 'error');
+                    return;
+                }
+                if (data && data.user) {
+                    appState.user = {
+                        id: data.user.id,
+                        name: data.user.user_metadata?.full_name || email.split('@')[0],
+                        email: data.user.email
+                    };
+                    await syncCloudData();
+                    closeAuthModal();
+                    showToast('Bulut hesabınıza başarıyla giriş yapıldı!', 'success');
+                    return;
                 }
             }
 
-            const withList = document.getElementById('withdrawals-list');
-            if (withList) {
-                const userRequests = appState.user
-                    ? appState.withdrawalRequests.filter(r => !r.user_id || r.user_id === appState.user.id)
-                    : appState.withdrawalRequests;
-
-                if (userRequests.length === 0) {
-                    withList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Henüz para çekme talebiniz bulunmuyor.</p>`;
-                } else {
-                    withList.innerHTML = userRequests.map(req => {
-                        const statusClass = req.status === 'Ödendi'
-                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                            : req.status === 'Reddedildi'
-                                ? 'bg-red-500/15 text-red-400 border-red-500/30'
-                                : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-                        return `
-                            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 flex items-center justify-between gap-2">
-                                <div>
-                                    <p class="text-xs sm:text-sm font-semibold text-zinc-200">${escapeHtml(req.method)} • ${formatCurrency(req.amount)}</p>
-                                    <span class="text-[11px] text-zinc-500">${escapeHtml(req.account)} • ${escapeHtml(req.date)}</span>
-                                </div>
-                                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${statusClass}">${escapeHtml(req.status)}</span>
-                            </div>
-                        `;
-                    }).join('');
-                }
-            }
+            const namePart = email.split('@')[0];
+            appState.user = { name: namePart.charAt(0).toUpperCase() + namePart.slice(1), email };
+            saveState();
+            renderAll();
+            closeAuthModal();
+            showToast('Hesabınıza giriş yapıldı!', 'success');
         }
 
-        // Para Çekme Modalı
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            if (!name || !email) return;
+
+            if (supabaseClient) {
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: { data: { full_name: name } }
+                });
+                if (error) {
+                    showToast('Kayıt hatası: ' + error.message, 'error');
+                    return;
+                }
+                if (data && data.user) {
+                    appState.user = { id: data.user.id, name, email };
+                    appState.balance = 5.00;
+                    await supabaseClient.from('profiles').upsert({
+                        id: data.user.id,
+                        full_name: name,
+                        email: email,
+                        balance: 5.00,
+                        total_watched: 0,
+                        daily_watched: 0
+                    });
+                    saveState();
+                    renderAll();
+                    closeAuthModal();
+                    showToast('Bulut üyeliğiniz oluşturuldu ve ₺5.00 hoş geldin bonusu tanımlandı!', 'success');
+                    return;
+                }
+            }
+
+            appState.user = { name, email };
+            if (appState.balance === 0) {
+                appState.balance = 5.00;
+                appState.earningsHistory.unshift({
+                    title: 'Hoş Geldin Üyelik Bonusu',
+                    amount: 5.00,
+                    date: new Date().toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+                });
+            }
+            saveState();
+            renderAll();
+            closeAuthModal();
+            showToast('Üyeliğiniz oluşturuldu ve ₺5.00 hoş geldin bonusu tanımlandı!', 'success');
+        }
+
+        async function logoutUser() {
+            if (supabaseClient) {
+                await supabaseClient.auth.signOut();
+            }
+            appState.user = null;
+            saveState();
+            renderAll();
+            showToast('Oturum kapatıldı.', 'info');
+        }
+
+        // =====================================================================
+        // PARA ÇEKME TALEBİ SİSTEMİ
+        // =====================================================================
         function openWithdrawModal() {
-            document.getElementById('withdraw-modal-balance').textContent = formatCurrency(appState.balance);
-            document.getElementById('withdraw-amount').value = appState.balance >= MIN_WITHDRAW ? appState.balance.toFixed(2) : '';
-            const modal = document.getElementById('withdraw-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            if (!appState.user) {
+                showToast('Para çekme talebi oluşturmak için önce giriş yapmalısınız.', 'error');
+                openAuthModal();
+                return;
+            }
+            document.getElementById('withdraw-available-balance').textContent = formatCurrency(appState.balance);
+            document.getElementById('withdraw-modal').classList.remove('hidden');
         }
 
         function closeWithdrawModal() {
-            const modal = document.getElementById('withdraw-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            document.getElementById('withdraw-modal').classList.add('hidden');
         }
 
-        async function handleWithdraw(e) {
+        async function handleWithdrawSubmit(e) {
             e.preventDefault();
             const method = document.getElementById('withdraw-method').value;
             const name = document.getElementById('withdraw-name').value.trim();
             const account = document.getElementById('withdraw-account').value.trim();
             const amount = parseFloat(document.getElementById('withdraw-amount').value);
 
-            if (isNaN(amount) || amount < MIN_WITHDRAW) {
-                showToast(`Minimum çekim tutarı ${formatCurrency(MIN_WITHDRAW)}'dir.`, 'error');
+            if (isNaN(amount) || amount < 50) {
+                showToast('Minimum para çekme tutarı ₺50.00 olmalıdır.', 'error');
                 return;
             }
             if (amount > appState.balance) {
-                showToast('Yetersiz bakiye.', 'error');
+                showToast('Yetersiz bakiye! Çekilebilir bakiyenizden yüksek tutar giremezsiniz.', 'error');
                 return;
             }
 
             appState.balance = Number((appState.balance - amount).toFixed(2));
             const newReq = {
-                id: 'wd-' + Date.now(),
-                user_id: appState.user ? appState.user.id : null,
+                id: 'WD-' + Date.now().toString().slice(-6),
+                user_id: appState.user?.id || null,
                 method,
                 name,
                 account,
                 amount,
                 status: 'Beklemede',
-                date: new Date().toLocaleString('tr-TR')
+                date: new Date().toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
             };
-
             appState.withdrawalRequests.unshift(newReq);
-            saveState();
 
             if (supabaseClient) {
                 try {
                     await supabaseClient.from('withdrawals').insert(newReq);
-                    if (appState.user) {
+                    if (appState.user && appState.user.id) {
                         await supabaseClient.from('profiles').update({ balance: appState.balance }).eq('id', appState.user.id);
                     }
-                } catch (err) {}
-            }
-
-            closeWithdrawModal();
-            switchHistoryTab('withdrawals');
-            renderAll();
-            showToast('Para çekme talebiniz oluşturuldu ve yönetici onayına iletildi.', 'success');
-        }
-
-        // Kullanıcı Giriş / Kayıt Modalı
-        function openAuthModal() {
-            const modal = document.getElementById('auth-modal');
-            const formContainer = document.getElementById('auth-form-container');
-            const loggedInView = document.getElementById('auth-logged-in-view');
-
-            if (appState.user) {
-                formContainer.classList.add('hidden');
-                loggedInView.classList.remove('hidden');
-                document.getElementById('profile-display-name').textContent = appState.user.name;
-                document.getElementById('profile-display-email').textContent = appState.user.email;
-            } else {
-                formContainer.classList.remove('hidden');
-                loggedInView.classList.add('hidden');
-            }
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeAuthModal() {
-            const modal = document.getElementById('auth-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function setAuthMode(mode) {
-            authMode = mode;
-            const loginBtn = document.getElementById('auth-mode-login');
-            const regBtn = document.getElementById('auth-mode-register');
-            const nameGroup = document.getElementById('auth-name-group');
-            const submitBtn = document.getElementById('auth-submit-btn');
-
-            if (mode === 'register') {
-                regBtn.className = 'flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer';
-                loginBtn.className = 'flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer';
-                nameGroup.classList.remove('hidden');
-                submitBtn.textContent = 'Üyeliği Tamamla';
-            } else {
-                loginBtn.className = 'flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer';
-                regBtn.className = 'flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer';
-                nameGroup.classList.add('hidden');
-                submitBtn.textContent = 'Giriş Yap';
-            }
-        }
-
-        async function handleUserAuth(e) {
-            e.preventDefault();
-            const email = document.getElementById('auth-email').value.trim();
-            const password = document.getElementById('auth-password').value;
-            const fullName = document.getElementById('auth-username').value.trim() || email.split('@')[0];
-
-            if (!supabaseClient) {
-                appState.user = { id: null, name: fullName, email };
-                saveState();
-                closeAuthModal();
-                renderAll();
-                showToast('Giriş yapıldı (Yerel Mod).', 'success');
-                return;
-            }
-
-            try {
-                if (authMode === 'register') {
-                    const { data, error } = await supabaseClient.auth.signUp({
-                        email,
-                        password,
-                        options: { data: { full_name: fullName } }
-                    });
-                    if (error) throw error;
-                    if (data.user) {
-                        await loadUserProfileFromCloud(data.user);
-                        saveState();
-                        closeAuthModal();
-                        renderAll();
-                        showToast('Üyelik oluşturuldu ve giriş yapıldı!', 'success');
-                    }
-                } else {
-                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                    if (error) throw error;
-                    if (data.user) {
-                        await loadUserProfileFromCloud(data.user);
-                        saveState();
-                        closeAuthModal();
-                        renderAll();
-                        showToast('Hoş geldiniz, ' + appState.user.name, 'success');
-                    }
+                } catch (err) {
+                    console.error('Bulut çekim talebi kayıt hatası:', err);
                 }
-            } catch (err) {
-                showToast('Hata: ' + (err.message || 'Giriş yapılamadı.'), 'error');
             }
-        }
 
-        async function handleUserLogout() {
-            if (supabaseClient) {
-                try { await supabaseClient.auth.signOut(); } catch (e) {}
-            }
-            appState.user = null;
             saveState();
-            closeAuthModal();
             renderAll();
-            showToast('Hesaptan çıkış yapıldı.', 'info');
+            e.target.reset();
+            closeWithdrawModal();
+            showToast('Para çekme talebiniz alındı ve yönetici onayına gönderildi!', 'success');
         }
 
-        // Yönetici (Admin) Paneli İşlemleri
+        // =====================================================================
+        // REKLAMVEREN SPONSORLUK BAŞVURU FORMU
+        // =====================================================================
+        function openAdvertiserModal() {
+            document.getElementById('advertiser-modal').classList.remove('hidden');
+        }
+
+        function closeAdvertiserModal() {
+            document.getElementById('advertiser-modal').classList.add('hidden');
+        }
+
+        async function handleAdvertiserSubmit(e) {
+            e.preventDefault();
+            const brand = document.getElementById('adv-brand').value.trim();
+            const contact = document.getElementById('adv-contact').value.trim();
+            const pkg = document.getElementById('adv-package').value;
+            const url = document.getElementById('adv-url').value.trim();
+
+            const reqObj = {
+                brand,
+                contact,
+                package: pkg,
+                url,
+                date: new Date().toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+            };
+            appState.sponsorRequests.unshift(reqObj);
+
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from('sponsor_requests').insert(reqObj);
+                } catch (err) {
+                    console.error('Bulut sponsor başvuru hatası:', err);
+                }
+            }
+
+            saveState();
+            e.target.reset();
+            closeAdvertiserModal();
+            showToast('Reklam başvurunuz iletildi! Ekibimiz en kısa sürede dönüş yapacaktır.', 'success');
+        }
+
+        // =====================================================================
+        // YÖNETİCİ (ADMIN) PANELİ İŞLEMLERİ
+        // =====================================================================
         function openAdminModal() {
-            const modal = document.getElementById('admin-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            document.getElementById('admin-modal').classList.remove('hidden');
             if (isAdminAuthenticated) {
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
                 document.getElementById('admin-offerwall-url').value = appState.offerwallUrl || '';
+                document.getElementById('admin-offerwall-url-2').value = appState.offerwallUrl2 || '';
+                document.getElementById('admin-adsterra-direct-url').value = appState.adsterraDirectUrl || '';
                 document.getElementById('admin-adsterra-code').value = appState.adsterraCode || '';
-                renderAdminLists();
+                document.getElementById('admin-sb-url').value = cloudConfig.url || '';
+                document.getElementById('admin-sb-key').value = cloudConfig.key || '';
+                renderAdminTables();
+            } else {
+                document.getElementById('admin-login-view').classList.remove('hidden');
+                document.getElementById('admin-dashboard-view').classList.add('hidden');
             }
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeAdminModal() {
-            const modal = document.getElementById('admin-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            document.getElementById('admin-modal').classList.add('hidden');
         }
 
         function handleAdminLogin(e) {
             e.preventDefault();
             const pass = document.getElementById('admin-password-input').value;
-            const errEl = document.getElementById('admin-login-error');
             if (pass === appState.adminPassword) {
                 isAdminAuthenticated = true;
-                errEl.classList.add('hidden');
-                document.getElementById('admin-login-view').classList.add('hidden');
-                document.getElementById('admin-dashboard-view').classList.remove('hidden');
-                document.getElementById('admin-offerwall-url').value = appState.offerwallUrl || '';
-                document.getElementById('admin-adsterra-code').value = appState.adsterraCode || '';
-                renderAdminLists();
-                lucide.createIcons();
+                document.getElementById('admin-password-input').value = '';
+                openAdminModal();
+                showToast('Yönetici paneline giriş yapıldı.', 'success');
             } else {
-                errEl.classList.remove('hidden');
+                showToast('Hatalı yönetici şifresi!', 'error');
             }
         }
 
         function switchAdminTab(tab) {
-            const tabs = ['payments', 'ads', 'sponsors', 'database'];
-            tabs.forEach(t => {
-                const btn = document.getElementById('admin-tab-' + t);
-                const panel = document.getElementById('admin-panel-' + t);
-                if (t === tab) {
-                    btn.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold text-xs whitespace-nowrap cursor-pointer';
-                    panel.classList.remove('hidden');
+            const panels = ['withdrawals', 'ads', 'sponsors', 'cloud'];
+            panels.forEach(p => {
+                const panelEl = document.getElementById(`admin-panel-${p}`);
+                const tabEl = document.getElementById(`admin-tab-${p}`);
+                if (!panelEl || !tabEl) return;
+                if (p === tab) {
+                    panelEl.classList.remove('hidden');
+                    tabEl.className = 'px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-500 text-zinc-950 whitespace-nowrap cursor-pointer';
                 } else {
-                    btn.className = 'px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white font-semibold text-xs whitespace-nowrap cursor-pointer';
-                    panel.classList.add('hidden');
+                    panelEl.classList.add('hidden');
+                    tabEl.className = 'px-4 py-2 text-xs font-semibold rounded-lg bg-zinc-800 text-zinc-300 hover:text-white whitespace-nowrap cursor-pointer';
                 }
             });
+            if (window.lucide) lucide.createIcons();
         }
 
-        function renderAdminLists() {
-            const pendingCount = appState.withdrawalRequests.filter(r => r.status === 'Beklemede').length;
-            const paidTotal = appState.withdrawalRequests
-                .filter(r => r.status === 'Ödendi')
-                .reduce((sum, r) => sum + Number(r.amount || 0), 0);
-
-            document.getElementById('admin-stat-pending').textContent = pendingCount;
-            document.getElementById('admin-stat-paid').textContent = formatCurrency(paidTotal);
-            document.getElementById('admin-stat-views').textContent = appState.totalWatched;
-
-            const wdContainer = document.getElementById('admin-withdrawals-list');
-            if (appState.withdrawalRequests.length === 0) {
-                wdContainer.innerHTML = `<p class="text-xs text-zinc-500">Henüz para çekme talebi yok.</p>`;
-            } else {
-                wdContainer.innerHTML = appState.withdrawalRequests.map(req => `
-                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="space-y-0.5">
-                            <p class="text-xs font-bold text-white">${escapeHtml(req.name)} — ${formatCurrency(req.amount)}</p>
-                            <p class="text-[11px] text-zinc-400">${escapeHtml(req.method)} | ${escapeHtml(req.account)}</p>
-                            <span class="text-[10px] text-zinc-500">${escapeHtml(req.date)} • Durum: <strong>${escapeHtml(req.status)}</strong></span>
+        function renderAdminTables() {
+            const wList = document.getElementById('admin-withdrawals-list');
+            if (wList) {
+                if (appState.withdrawalRequests.length === 0) {
+                    wList.innerHTML = `<div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-500 text-center">Henüz para çekme talebi bulunmuyor.</div>`;
+                } else {
+                    wList.innerHTML = appState.withdrawalRequests.map(req => `
+                        <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-white">${req.name}</span>
+                                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">${req.method}</span>
+                                    <span class="text-xs font-extrabold text-emerald-400">${formatCurrency(req.amount)}</span>
+                                </div>
+                                <p class="text-xs text-zinc-400 font-mono">${req.account}</p>
+                                <p class="text-[10px] text-zinc-500">Talep No: ${req.id} • ${req.date}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${req.status === 'Beklemede' ? `
+                                    <button onclick="updateWithdrawalStatus('${req.id}', 'Ödendi')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">Ödendi İşaretle</button>
+                                    <button onclick="updateWithdrawalStatus('${req.id}', 'Reddedildi')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-semibold text-xs cursor-pointer">Reddet</button>
+                                ` : `
+                                    <span class="px-3 py-1 rounded-lg text-xs font-bold ${req.status === 'Ödendi' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${req.status}</span>
+                                `}
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="updateWithdrawalStatus('${req.id}', 'Ödendi')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs font-semibold cursor-pointer">Onayla</button>
-                            <button onclick="updateWithdrawalStatus('${req.id}', 'Reddedildi')" class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold cursor-pointer">Reddet</button>
+                    `).join('');
+                }
+            }
+
+            const aList = document.getElementById('admin-ads-list');
+            if (aList) {
+                aList.innerHTML = appState.ads.map(ad => `
+                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-white">${ad.title} <span class="text-emerald-400">(+${formatCurrency(ad.reward)})</span></p>
+                            <p class="text-[11px] text-zinc-400">${ad.sponsor} • ${ad.duration} sn</p>
                         </div>
+                        <button onclick="deleteAdminAd('${ad.id}')" class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer" title="Reklamı Sil">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
                     </div>
                 `).join('');
             }
 
-            const adsContainer = document.getElementById('admin-ads-list');
-            adsContainer.innerHTML = appState.ads.map(ad => `
-                <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2">
-                    <div>
-                        <p class="text-xs font-bold text-white">${escapeHtml(ad.title)} (${ad.duration} sn • +${formatCurrency(ad.reward)})</p>
-                        <span class="text-[11px] text-zinc-500">Sponsor: ${escapeHtml(ad.sponsor)}</span>
-                    </div>
-                    <button onclick="deleteAdminAd('${ad.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs cursor-pointer">Sil</button>
-                </div>
-            `).join('');
-
-            const sponsorsContainer = document.getElementById('admin-sponsors-list');
-            if (!appState.sponsorRequests || appState.sponsorRequests.length === 0) {
-                sponsorsContainer.innerHTML = `<p class="text-xs text-zinc-500">Henüz reklamveren başvurusu bulunmuyor.</p>`;
-            } else {
-                sponsorsContainer.innerHTML = appState.sponsorRequests.map(sp => `
-                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-                        <p class="text-xs font-bold text-emerald-400">${escapeHtml(sp.brand)} — ${escapeHtml(sp.package)}</p>
-                        <p class="text-[11px] text-zinc-300">İletişim: ${escapeHtml(sp.contact)} | URL: ${escapeHtml(sp.url)}</p>
-                        <span class="text-[10px] text-zinc-500">${escapeHtml(sp.date)}</span>
-                    </div>
-                `).join('');
+            const sList = document.getElementById('admin-sponsors-list');
+            if (sList) {
+                if (appState.sponsorRequests.length === 0) {
+                    sList.innerHTML = `<div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-500 text-center">Henüz reklamveren başvurusu bulunmuyor.</div>`;
+                } else {
+                    sList.innerHTML = appState.sponsorRequests.map(s => `
+                        <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-white">${s.brand}</span>
+                                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-semibold">${s.package}</span>
+                            </div>
+                            <p class="text-xs text-zinc-400">İletişim: ${s.contact}</p>
+                            <p class="text-xs text-emerald-400 truncate">${s.url}</p>
+                            <p class="text-[10px] text-zinc-500">${s.date}</p>
+                        </div>
+                    `).join('');
+                }
             }
         }
 
-        async function updateWithdrawalStatus(id, status) {
-            const target = appState.withdrawalRequests.find(r => r.id === id);
-            if (!target) return;
-            target.status = status;
-            saveState();
+        async function updateWithdrawalStatus(id, newStatus) {
+            const req = appState.withdrawalRequests.find(r => r.id === id);
+            if (!req) return;
+            req.status = newStatus;
+            if (newStatus === 'Reddedildi') {
+                appState.balance = Number((appState.balance + Number(req.amount)).toFixed(2));
+            }
             if (supabaseClient) {
-                try { await supabaseClient.from('withdrawals').update({ status }).eq('id', id); } catch (e) {}
+                try {
+                    await supabaseClient.from('withdrawals').update({ status: newStatus }).eq('id', id);
+                } catch (err) {
+                    console.error('Bulut çekim güncelleme hatası:', err);
+                }
             }
-            renderAll();
-            showToast(`Talep durumu "${status}" olarak güncellendi.`, 'success');
-        }
-
-        function changeAdminPassword() {
-            const newPass = document.getElementById('new-admin-pass').value.trim();
-            if (newPass.length < 4) {
-                showToast('Şifre en az 4 karakter olmalıdır.', 'error');
-                return;
-            }
-            appState.adminPassword = newPass;
             saveState();
-            document.getElementById('new-admin-pass').value = '';
-            showToast('Yönetici şifresi güncellendi.', 'success');
+            renderAll();
+            showToast(`Talep durumu "${newStatus}" olarak güncellendi.`, 'success');
         }
 
         function saveOfferwallUrl() {
-            appState.offerwallUrl = document.getElementById('admin-offerwall-url').value.trim();
+            const url1 = document.getElementById('admin-offerwall-url').value.trim();
+            const url2 = document.getElementById('admin-offerwall-url-2').value.trim();
+            const directUrl = document.getElementById('admin-adsterra-direct-url').value.trim();
+            appState.offerwallUrl = url1;
+            appState.offerwallUrl2 = url2;
+            appState.adsterraDirectUrl = directUrl;
             saveState();
             renderOfferwall();
-            showToast('Offerwall bağlantısı kaydedildi.', 'success');
+            if (window.lucide) lucide.createIcons();
+            showToast('Offerwall ve akıllı görev duvarı bağlantıları güncellendi!', 'success');
         }
 
         function saveAdsterraCode() {
-            appState.adsterraCode = document.getElementById('admin-adsterra-code').value.trim();
+            const code = document.getElementById('admin-adsterra-code').value.trim();
+            appState.adsterraCode = code;
+            const container = document.getElementById('adsterra-banner-container');
+            if (container) delete container.dataset.renderedCode;
             saveState();
             renderAdsterraBanner();
-            showToast('Adsterra reklam kodu güncellendi.', 'success');
+            showToast(code ? 'Adsterra reklam kodu yayına alındı!' : 'Adsterra reklam alanı temizlendi.', 'success');
         }
 
         async function handleAdminAddAd(e) {
             e.preventDefault();
-            const videoUrlVal = document.getElementById('new-ad-video').value.trim();
-            const newAd = {
+            const title = document.getElementById('new-ad-title').value.trim();
+            const sponsor = document.getElementById('new-ad-sponsor').value.trim();
+            const duration = parseInt(document.getElementById('new-ad-duration').value, 10);
+            const reward = parseFloat(document.getElementById('new-ad-reward').value);
+            const url = document.getElementById('new-ad-url').value.trim();
+            const videoUrl = document.getElementById('new-ad-video-url').value.trim() || DEFAULT_ADS[0].videoUrl;
+            const desc = document.getElementById('new-ad-desc').value.trim();
+
+            const newAdObj = {
                 id: 'ad-' + Date.now(),
-                title: document.getElementById('new-ad-title').value.trim(),
-                sponsor: document.getElementById('new-ad-sponsor').value.trim(),
-                category: videoUrlVal ? 'Video Reklam' : 'Sponsorlu',
-                duration: parseInt(document.getElementById('new-ad-duration').value, 10) || 15,
-                reward: parseFloat(document.getElementById('new-ad-reward').value) || 0.50,
-                headline: document.getElementById('new-ad-title').value.trim(),
-                description: document.getElementById('new-ad-desc').value.trim(),
-                videoUrl: videoUrlVal,
-                targetUrl: document.getElementById('new-ad-link').value.trim(),
-                icon: 'sparkles'
+                title,
+                sponsor,
+                category: 'Video Sponsor',
+                duration,
+                reward,
+                headline: title,
+                description: desc,
+                targetUrl: url,
+                videoUrl
             };
 
-            appState.ads.unshift(newAd);
-            saveState();
+            appState.ads.unshift(newAdObj);
 
             if (supabaseClient) {
                 try {
                     await supabaseClient.from('ads').insert({
-                        id: newAd.id,
-                        title: newAd.title,
-                        sponsor: newAd.sponsor,
-                        category: newAd.category,
-                        duration: newAd.duration,
-                        reward: newAd.reward,
-                        headline: newAd.headline,
-                        description: newAd.description,
-                        target_url: newAd.targetUrl
+                        id: newAdObj.id,
+                        title: newAdObj.title,
+                        sponsor: newAdObj.sponsor,
+                        category: newAdObj.category,
+                        duration: newAdObj.duration,
+                        reward: newAdObj.reward,
+                        headline: newAdObj.headline,
+                        description: newAdObj.description,
+                        target_url: newAdObj.targetUrl,
+                        video_url: newAdObj.videoUrl
                     });
-                } catch (err) {}
+                } catch (err) {
+                    console.error('Bulut reklam ekleme hatası:', err);
+                }
             }
 
+            saveState();
             e.target.reset();
             renderAll();
-            showToast('Yeni video/reklam yayına alındı.', 'success');
+            showToast('Yeni video reklam kampanyası yayına alındı!', 'success');
         }
 
         async function deleteAdminAd(id) {
             appState.ads = appState.ads.filter(a => a.id !== id);
-            saveState();
             if (supabaseClient) {
-                try { await supabaseClient.from('ads').delete().eq('id', id); } catch (e) {}
+                try {
+                    await supabaseClient.from('ads').delete().eq('id', id);
+                } catch (err) {
+                    console.error('Bulut reklam silme hatası:', err);
+                }
             }
+            saveState();
             renderAll();
             showToast('Reklam yayından kaldırıldı.', 'info');
         }
 
-        function saveSupabaseConfig() {
-            const url = document.getElementById('sb-url-input').value.trim();
-            const key = document.getElementById('sb-key-input').value.trim();
-            if (!url || !key) {
-                showToast('Lütfen Project URL ve API Key alanlarını doldurun.', 'error');
+        function updateAdminPassword() {
+            const newPass = document.getElementById('new-admin-pass').value.trim();
+            if (newPass.length < 4) {
+                showToast('Yeni şifre en az 4 karakter olmalıdır.', 'error');
                 return;
             }
-            localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
-            initSupabaseFromConfig();
-            syncInitialCloudData().then(() => renderAll());
-            showToast('Supabase bulut veritabanı bağlandı!', 'success');
-        }
-
-        function copySupabaseSql() {
-            const textarea = document.getElementById('supabase-sql-code');
-            textarea.select();
-            document.execCommand('copy');
-            showToast('SQL kurulum kodu panoya kopyalandı.', 'success');
-        }
-
-        // Reklam Ver (Sponsor Başvuru) Modalı
-        function openAdvertiseModal() {
-            const modal = document.getElementById('advertise-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeAdvertiseModal() {
-            const modal = document.getElementById('advertise-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function handleSponsorSubmit(e) {
-            e.preventDefault();
-            const req = {
-                brand: document.getElementById('sponsor-brand').value.trim(),
-                contact: document.getElementById('sponsor-contact').value.trim(),
-                package: document.getElementById('sponsor-package').value,
-                url: document.getElementById('sponsor-url').value.trim(),
-                date: new Date().toLocaleString('tr-TR')
-            };
-            appState.sponsorRequests.unshift(req);
+            appState.adminPassword = newPass;
+            document.getElementById('new-admin-pass').value = '';
             saveState();
-            if (supabaseClient) {
-                try { await supabaseClient.from('sponsor_requests').insert(req); } catch (err) {}
-            }
-            e.target.reset();
-            closeAdvertiseModal();
-            showToast('Reklam başvurunuz alındı! En kısa sürede dönüş yapılacaktır.', 'success');
+            showToast('Yönetici şifresi başarıyla güncellendi!', 'success');
         }
 
-        // Yasal Metinler Modalı
-        function openLegalModal(type) {
-            const titleEl = document.getElementById('legal-modal-title');
-            const bodyEl = document.getElementById('legal-modal-body');
-            if (type === 'terms') {
-                titleEl.textContent = 'Kullanım Koşulları';
-                bodyEl.innerHTML = `<p>Easy Money platformunda kullanıcılar sponsorlu reklamları belirtilen süre boyunca izleyerek bakiye kazanır.</p><p>Otomatik bot, VPN/proxy veya sahte tıklama yazılımları kullanmak yasaktır ve hesap bakiyesinin iptaline yol açar. Minimum ödeme çekim limiti ₺50,00'dir.</p>`;
+        // =====================================================================
+        // YASAL BİLGİLENDİRME MODALI
+        // =====================================================================
+        function openLegalModal(tab) {
+            document.getElementById('legal-modal').classList.remove('hidden');
+            const content = document.getElementById('legal-modal-content');
+            if (tab === 'privacy') {
+                content.scrollTop = content.scrollHeight;
             } else {
-                titleEl.textContent = 'Gizlilik Politikası';
-                bodyEl.innerHTML = `<p>Üyelik sırasında paylaşılan ad, e-posta ve ödeme bilgileri yalnızca kullanıcı bakiyelerinin takibi ve ödeme taleplerinin gerçekleştirilmesi amacıyla güvenli bulut veritabanında saklanır.</p>`;
+                content.scrollTop = 0;
             }
-            const modal = document.getElementById('legal-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeLegalModal() {
-            const modal = document.getElementById('legal-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            document.getElementById('legal-modal').classList.add('hidden');
         }
 
-        function resetDemoData() {
-            localStorage.removeItem(STORAGE_KEY);
-            location.reload();
-        }
-
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // Bildirim (Toast) Gösterimi
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const colors = {
-                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
-                error: 'bg-red-950/95 border-red-500/40 text-red-200',
-                warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
-                info: 'bg-zinc-900/95 border-zinc-700 text-zinc-200'
-            };
-            const el = document.createElement('div');
-            el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
-            el.textContent = message;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                setTimeout(() => el.remove(), 300);
-            }, 3500);
-        }
+        // =====================================================================
+        // BAŞLANGIÇ YÜKLEMESİ
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            initCloudClient();
+            renderAll();
+            syncCloudData();
+        });
     </script>
 </body>
 </html>
