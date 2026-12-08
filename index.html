@@ -202,6 +202,12 @@
             </div>
         </section>
 
+        <!-- Adsterra / Banner Reklam Alanı -->
+        <section id="adsterra-banner-section" class="hidden rounded-2xl bg-zinc-900/90 border border-zinc-800/80 p-4 flex flex-col items-center justify-center overflow-hidden">
+            <span class="text-[10px] uppercase tracking-widest text-zinc-500 mb-2">Sponsorlu Ağ Reklamı</span>
+            <div id="adsterra-code-slot" class="w-full flex justify-center items-center overflow-x-auto"></div>
+        </section>
+
         <!-- Geçmiş Hareketler ve Çekim Talepleri Sekmeleri -->
         <section class="rounded-2xl bg-zinc-900/90 border border-zinc-800/80 overflow-hidden shadow-lg">
             <div class="border-b border-zinc-800 px-4 sm:px-6 pt-4 flex items-center gap-4">
@@ -508,13 +514,6 @@
                         </div>
                     </div>
 
-                    <!-- Hızlı Test ve Şifre Ayarları -->
-                    <div class="pt-4 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
-                            <label class="text-xs font-semibold text-zinc-300 block">Yönetici Şifresini Güncelle</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="new-admin-pass" placeholder="Yeni şifre" class="flex-1 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-amber-500">
-                                <button type="button" onclick="changeAdminPassword()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-amber-400 cursor-pointer">
                     <!-- Hızlı Şifre Ayarları -->
                     <div class="pt-4 border-t border-zinc-800">
                         <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
@@ -541,6 +540,16 @@
                                 Bağlantıyı Kaydet
                             </button>
                         </div>
+                    </div>
+
+                    <!-- Adsterra / Banner Script Kodu Entegrasyonu -->
+                    <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-blue-400">1B. Adsterra Banner / Social Bar Script Kodu</h4>
+                        <p class="text-xs text-zinc-400">Adsterra'dan aldığınız <code>&lt;script&gt;...&lt;/script&gt;</code> reklam kodunu doğrudan buraya yapıştırın.</p>
+                        <textarea id="admin-adsterra-code" rows="3" placeholder='<script type="text/javascript">...</script>' class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-emerald-300 focus:outline-none focus:border-blue-500"></textarea>
+                        <button type="button" onclick="saveAdsterraCode()" class="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white font-bold text-xs cursor-pointer">
+                            Adsterra Kodunu Yayınla
+                        </button>
                     </div>
 
                     <!-- Yeni Özel Reklam Ekleme -->
@@ -752,6 +761,7 @@ alter table sponsor_requests disable row level security;</textarea>
             user: null,
             adminPassword: 'admin123',
             offerwallUrl: '',
+            adsterraCode: '<script>\n  atOptions = {\n    \'key\' : \'67180894a120891e1cd8e2a358d9254d\',\n    \'format\' : \'iframe\',\n    \'height\' : 60,\n    \'width\' : 468,\n    \'params\' : {}\n  };\n</scr' + 'ipt>\n<script data-cfasync="false" src="https://bicea.org/22/67180894a120891e1cd8e2a358d9254d"></scr' + 'ipt>',
             ads: [...DEFAULT_ADS],
             sponsorRequests: [],
             balance: 0.00,
@@ -763,52 +773,81 @@ alter table sponsor_requests disable row level security;</textarea>
 
         let isAdminAuthenticated = false;
 
-        // Supabase İstemcisini Başlatma
-        function initSupabase() {
+        // Uygulamayı Başlat
+        window.onload = async function () {
+            loadLocalState();
+            initSupabaseFromConfig();
+            if (supabaseClient) {
+                await syncInitialCloudData();
+            }
+            renderAll();
+            lucide.createIcons();
+        };
+
+        // Supabase İstemcisini Başlat
+        function initSupabaseFromConfig() {
+            let url = DEFAULT_SB_URL;
+            let key = DEFAULT_SB_KEY;
             try {
-                let url = DEFAULT_SB_URL;
-                let key = DEFAULT_SB_KEY;
                 const raw = localStorage.getItem(SB_CONFIG_KEY);
                 if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed.url && parsed.key) {
-                        url = parsed.url;
-                        key = parsed.key;
+                    const cfg = JSON.parse(raw);
+                    if (cfg.url && cfg.key) {
+                        url = cfg.url;
+                        key = cfg.key;
                     }
                 }
-                if (url && key && window.supabase) {
-                    supabaseClient = window.supabase.createClient(url, key);
-                    return true;
-                }
-            } catch (e) {
-                console.error('Supabase başlatılamadı:', e);
+            } catch (e) {}
+
+            const urlInput = document.getElementById('sb-url-input');
+            const keyInput = document.getElementById('sb-key-input');
+            if (urlInput) urlInput.value = url;
+            if (keyInput) keyInput.value = key;
+
+            if (url && key && window.supabase) {
+                supabaseClient = window.supabase.createClient(url, key);
+                updateDbBadge(true);
+            } else {
+                updateDbBadge(false);
             }
-            return false;
         }
 
-        // Bulut Veritabanından Verileri Çekme
-        async function syncFromCloud() {
+        function updateDbBadge(connected) {
+            const badge = document.getElementById('db-connection-badge');
+            if (!badge) return;
+            if (connected) {
+                badge.textContent = 'Bulut Bağlı (Canlı)';
+                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold';
+            } else {
+                badge.textContent = 'Yerel Depolama';
+                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400';
+            }
+        }
+
+        // Bulut Veritabanından İlk Verileri Çek
+        async function syncInitialCloudData() {
             if (!supabaseClient) return;
             try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session && session.user) {
-                    const u = session.user;
-                    appState.user = {
-                        id: u.id,
-                        name: u.user_metadata?.full_name || u.email.split('@')[0],
-                        email: u.email
-                    };
-                    const { data: prof } = await supabaseClient.from('profiles').select('*').eq('id', u.id).single();
-                    if (prof) {
-                        appState.balance = Number(prof.balance || 0);
-                        appState.totalWatched = Number(prof.total_watched || 0);
-                        appState.dailyWatched = Number(prof.daily_watched || 0);
-                    }
+                const { data: sessionData } = await supabaseClient.auth.getSession();
+                if (sessionData && sessionData.session && sessionData.session.user) {
+                    const authUser = sessionData.session.user;
+                    await loadUserProfileFromCloud(authUser);
                 }
 
                 const { data: cloudAds } = await supabaseClient.from('ads').select('*');
                 if (cloudAds && cloudAds.length > 0) {
-                    appState.ads = cloudAds.map(a => ({ ...a, targetUrl: a.target_url || '' }));
+                    appState.ads = cloudAds.map(a => ({
+                        id: a.id,
+                        title: a.title,
+                        sponsor: a.sponsor,
+                        category: a.category || 'Sponsorlu',
+                        duration: a.duration,
+                        reward: Number(a.reward),
+                        headline: a.headline,
+                        description: a.description,
+                        targetUrl: a.target_url || '',
+                        icon: 'sparkles'
+                    }));
                 }
 
                 const { data: cloudWithdrawals } = await supabaseClient.from('withdrawals').select('*').order('created_at', { ascending: false });
@@ -821,120 +860,59 @@ alter table sponsor_requests disable row level security;</textarea>
                     appState.sponsorRequests = cloudSponsors;
                 }
             } catch (err) {
-                console.warn('Bulut senkronizasyon uyarısı:', err.message);
+                console.warn('Bulut senkronizasyon uyarısı:', err);
             }
         }
 
-        // Kullanıcı Profilini Buluta Kaydetme
-        async function syncProfileToCloud() {
-            if (!supabaseClient || !appState.user?.id) return;
-            try {
+        async function loadUserProfileFromCloud(authUser) {
+            if (!supabaseClient || !authUser) return;
+            const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', authUser.id).single();
+            const fullName = (profile && profile.full_name) || (authUser.user_metadata && authUser.user_metadata.full_name) || authUser.email.split('@')[0];
+            appState.user = { id: authUser.id, name: fullName, email: authUser.email };
+
+            if (profile) {
+                appState.balance = Number(profile.balance) || 0;
+                appState.totalWatched = Number(profile.total_watched) || 0;
+                appState.dailyWatched = Number(profile.daily_watched) || 0;
+            } else {
                 await supabaseClient.from('profiles').upsert({
-                    id: appState.user.id,
-                    full_name: appState.user.name,
-                    email: appState.user.email,
+                    id: authUser.id,
+                    full_name: fullName,
+                    email: authUser.email,
                     balance: appState.balance,
                     total_watched: appState.totalWatched,
-                    daily_watched: appState.dailyWatched,
-                    updated_at: new Date().toISOString()
+                    daily_watched: appState.dailyWatched
                 });
-            } catch (e) {
-                console.error('Profil buluta yazılamadı:', e);
             }
         }
 
-        // Para Birimi Formatlayıcı
-        function formatCurrency(amount) {
-            return '₺' + Number(amount).toLocaleString('tr-TR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
+        // Yerel Depolamayı Yükle ve Kaydet
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                    if (!appState.ads || appState.ads.length === 0) {
+                        appState.ads = [...DEFAULT_ADS];
+                    }
+                }
+            } catch (e) {}
         }
 
-        // Tarih Formatlayıcı
-        function getFormattedDate() {
-            const now = new Date();
-            return now.toLocaleDateString('tr-TR', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-        }
-
-        // Verileri Kaydet / Yükle
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {
-                console.error('Veri kaydedilemedi:', e);
-            }
+            } catch (e) {}
         }
 
-        function loadState() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    appState = {
-                        ...appState,
-                        ...parsed,
-                        user: parsed.user || null,
-                        adminPassword: parsed.adminPassword || 'admin123',
-                        ads: Array.isArray(parsed.ads) && parsed.ads.length > 0 ? parsed.ads : [...DEFAULT_ADS],
-                        sponsorRequests: Array.isArray(parsed.sponsorRequests) ? parsed.sponsorRequests : [],
-                        offerwallUrl: parsed.offerwallUrl || ''
-                    };
-                }
-            } catch (e) {
-                console.error('Veri yüklenemedi:', e);
-            }
-        }
-
-        // Bildirim (Toast) Gösterici
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const colors = {
-                success: 'bg-zinc-900 border-emerald-500/40 text-emerald-300',
-                error: 'bg-zinc-900 border-red-500/40 text-red-300',
-                warning: 'bg-zinc-900 border-amber-500/40 text-amber-300'
-            };
-
-            const icons = {
-                success: 'check-circle-2',
-                error: 'alert-circle',
-                warning: 'info'
-            };
-
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.success}`;
-            toast.innerHTML = `
-                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
-                <span>${message}</span>
-            `;
-
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        // Arayüzü Güncelleme
-        function updateUI() {
-            document.getElementById('header-username').textContent = appState.user?.name || 'Giriş Yap';
-
+        // Tüm Arayüzü Güncelle
+        function renderAll() {
             document.getElementById('header-balance').textContent = formatCurrency(appState.balance);
             document.getElementById('stat-balance').textContent = formatCurrency(appState.balance);
-            document.getElementById('withdraw-modal-balance').textContent = formatCurrency(appState.balance);
-            
             document.getElementById('stat-watched').textContent = appState.totalWatched;
-            document.getElementById('header-daily-limit').textContent = `${appState.dailyWatched}/${DAILY_LIMIT}`;
             document.getElementById('stat-daily').textContent = `${appState.dailyWatched} / ${DAILY_LIMIT}`;
+            document.getElementById('header-daily-limit').textContent = `${appState.dailyWatched}/${DAILY_LIMIT}`;
 
             const withdrawPct = Math.min(100, Math.round((appState.balance / MIN_WITHDRAW) * 100));
             document.getElementById('withdraw-progress-text').textContent = `%${withdrawPct}`;
@@ -944,184 +922,112 @@ alter table sponsor_requests disable row level security;</textarea>
             document.getElementById('daily-progress-text').textContent = `%${dailyPct}`;
             document.getElementById('daily-progress-bar').style.width = `${dailyPct}%`;
 
+            const headerUsername = document.getElementById('header-username');
+            if (appState.user) {
+                headerUsername.textContent = appState.user.name;
+            } else {
+                headerUsername.textContent = 'Giriş Yap';
+            }
+
+            renderAdsGrid();
             renderOfferwall();
-            renderAdCards();
-            renderHistory();
+            renderAdsterraBanner();
+            renderHistoryLists();
             if (isAdminAuthenticated) {
-                renderAdminDashboard();
+                renderAdminLists();
             }
             lucide.createIcons();
         }
 
-        // Offerwall (Reklam Ağı) Alanını Güncelleme
-        function renderOfferwall() {
-            const container = document.getElementById('offerwall-container');
-            const badge = document.getElementById('offerwall-status-badge');
-
-            if (appState.offerwallUrl && appState.offerwallUrl.startsWith('http')) {
-                badge.textContent = 'Canlı Ağ Bağlı';
-                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 self-start sm:self-auto';
-                container.className = 'rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950';
-                container.innerHTML = `<iframe src="${appState.offerwallUrl}" class="w-full h-[420px] border-0" title="Offerwall Reklam Ağı"></iframe>`;
-            } else {
-                badge.textContent = 'Reklam Ağı Bekleniyor';
-                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
-                container.className = 'rounded-xl bg-zinc-950 border border-dashed border-zinc-800 p-6 text-center';
-                container.innerHTML = `
-                    <p class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
-                        Yönetici panelindeki <strong>"Reklam & Ağ Ayarları"</strong> sekmesinden reklam ağınızın verdiği <strong>Offerwall URL</strong> adresini girdiğinizde burada otomatik olarak canlı reklam duvarı açılır.
-                    </p>
-                `;
-            }
+        function formatCurrency(amount) {
+            return '₺' + Number(amount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
-        // Reklam Kartlarını Oluşturma
-        function renderAdCards() {
+        // Reklam Kartlarını Oluştur
+        function renderAdsGrid() {
             const grid = document.getElementById('ads-grid');
-            const limitReached = appState.dailyWatched >= DAILY_LIMIT;
-
+            if (!grid) return;
             grid.innerHTML = appState.ads.map(ad => `
-                <div class="group p-5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800/80 hover:border-emerald-500/40 transition-all duration-200 flex flex-col justify-between shadow-md">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 mb-3">
-                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300">
-                                ${ad.category || 'Sponsorlu'}
-                            </span>
-                            <span class="text-xs font-medium text-zinc-400 flex items-center gap-1">
-                                <i data-lucide="clock" class="w-3.5 h-3.5 text-zinc-500"></i>
-                                ${ad.duration} sn
-                            </span>
+                <div class="p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800/80 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-4 shadow-lg">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${escapeHtml(ad.category || 'Sponsorlu')}</span>
+                            <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-lg">+${formatCurrency(ad.reward)}</span>
                         </div>
-                        <h3 class="text-base font-bold text-white group-hover:text-emerald-300 transition-colors line-clamp-1">
-                            ${ad.title}
-                        </h3>
-                        <p class="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
-                            ${ad.description}
-                        </p>
+                        <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(ad.title)}</h3>
+                        <p class="text-xs text-zinc-400 line-clamp-2">${escapeHtml(ad.description)}</p>
                     </div>
-
-                    <div class="mt-5 pt-4 border-t border-zinc-800/80 flex items-center justify-between gap-3">
-                        <div>
-                            <span class="text-[10px] uppercase tracking-wider text-zinc-500 block">Kazanç</span>
-                            <span class="text-base font-extrabold text-emerald-400">+${formatCurrency(ad.reward)}</span>
+                    <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
+                        <div class="flex items-center gap-1.5 text-xs text-zinc-400">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <span>${ad.duration} saniye</span>
                         </div>
-                        <button 
-                            onclick="startAdWatch('${ad.id}')" 
-                            ${limitReached ? 'disabled' : ''}
-                            class="px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-all ${
-                                limitReached 
-                                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed' 
-                                : 'bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-zinc-950 border border-emerald-500/30 hover:border-emerald-500 cursor-pointer'
-                            }">
+                        <button onclick="startAdWatch('${ad.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
                             <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                            <span>${limitReached ? 'Limit Doldu' : 'İzle'}</span>
+                            <span>İzle & Kazan</span>
                         </button>
                     </div>
                 </div>
             `).join('');
         }
 
-        // Geçmiş Listelerini Render Etme
-        function renderHistory() {
-            const earningsList = document.getElementById('earnings-list');
-            const withdrawalsList = document.getElementById('withdrawals-list');
+        // Adsterra Reklam Kodunu Render Et
+        function renderAdsterraBanner() {
+            const section = document.getElementById('adsterra-banner-section');
+            const slot = document.getElementById('adsterra-code-slot');
+            if (!section || !slot) return;
 
-            if (appState.earningsHistory.length === 0) {
-                earningsList.innerHTML = `
-                    <div class="text-center py-8 text-zinc-500 text-xs sm:text-sm">
-                        Henüz reklam izlemediniz. Yukarıdaki reklamlardan birini izleyerek kazanmaya başlayın.
-                    </div>
-                `;
-            } else {
-                earningsList.innerHTML = appState.earningsHistory.map(item => `
-                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/70">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
-                                <i data-lucide="check" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <p class="text-xs sm:text-sm font-semibold text-zinc-200">${item.title}</p>
-                                <span class="text-[11px] text-zinc-500">${item.date} • ${item.sponsor}</span>
-                            </div>
-                        </div>
-                        <span class="text-sm font-bold text-emerald-400">+${formatCurrency(item.reward)}</span>
-                    </div>
-                `).join('');
+            const code = (appState.adsterraCode || '').trim();
+            if (!code) {
+                section.classList.add('hidden');
+                slot.innerHTML = '';
+                return;
             }
 
-            const userWithdrawals = appState.user?.id 
-                ? appState.withdrawalRequests.filter(r => !r.user_id || r.user_id === appState.user.id)
-                : appState.withdrawalRequests;
+            section.classList.remove('hidden');
+            slot.innerHTML = '';
+            const temp = document.createElement('div');
+            temp.innerHTML = code;
+            Array.from(temp.childNodes).forEach(node => {
+                if (node.nodeName === 'SCRIPT') {
+                    const s = document.createElement('script');
+                    Array.from(node.attributes).forEach(attr => s.setAttribute(attr.name, attr.value));
+                    if (node.textContent) {
+                        s.textContent = node.textContent;
+                    }
+                    slot.appendChild(s);
+                } else {
+                    slot.appendChild(node.cloneNode(true));
+                }
+            });
+        }
 
-            if (userWithdrawals.length === 0) {
-                withdrawalsList.innerHTML = `
-                    <div class="text-center py-8 text-zinc-500 text-xs sm:text-sm">
-                        Henüz oluşturulmuş bir para çekme talebiniz bulunmuyor.
-                    </div>
-                `;
+        // Offerwall (Reklam Ağı) Alanını Güncelleme
+        function renderOfferwall() {
+            const container = document.getElementById('offerwall-container');
+            const badge = document.getElementById('offerwall-status-badge');
+            if (!container || !badge) return;
+
+            if (appState.offerwallUrl && appState.offerwallUrl.trim() !== '') {
+                badge.textContent = 'Canlı Ağ Bağlı';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
+                container.className = 'rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950';
+                container.innerHTML = `<iframe src="${escapeHtml(appState.offerwallUrl)}" class="w-full h-[520px] border-0" loading="lazy"></iframe>`;
             } else {
-                withdrawalsList.innerHTML = userWithdrawals.map(req => {
-                    let statusBadge = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-                    if (req.status === 'Ödendi') statusBadge = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-                    if (req.status === 'Reddedildi') statusBadge = 'bg-red-500/10 text-red-400 border-red-500/20';
-
-                    return `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/70">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <p class="text-xs sm:text-sm font-semibold text-zinc-200">${req.method}</p>
-                                <span class="text-[11px] text-zinc-500">${req.date} • ${req.name} (${req.account})</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between sm:justify-end gap-3">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${statusBadge}">
-                                ${req.status}
-                            </span>
-                            <span class="text-sm font-bold text-white">-${formatCurrency(req.amount)}</span>
-                        </div>
-                    </div>
-                    `;
-                }).join('');
+                badge.textContent = 'Demo Modu (Admin Panelinden Bağlanabilir)';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
+                container.className = 'rounded-xl bg-zinc-950 border border-dashed border-zinc-800 p-6 text-center';
+                container.innerHTML = `<p class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">Yönetici panelindeki <strong>"Reklam & Ağ Ayarları"</strong> sekmesinden reklam ağınızın verdiği <strong>Offerwall URL</strong> adresini girdiğinizde burada otomatik olarak canlı reklam duvarı açılır.</p>`;
             }
         }
 
-        // Geçmiş Sekmeleri Arası Geçiş
-        function switchHistoryTab(tab) {
-            const earningsBtn = document.getElementById('tab-earnings-btn');
-            const withdrawalsBtn = document.getElementById('tab-withdrawals-btn');
-            const earningsContent = document.getElementById('tab-earnings-content');
-            const withdrawalsContent = document.getElementById('tab-withdrawals-content');
-
-            if (tab === 'earnings') {
-                earningsBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer';
-                withdrawalsBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
-                earningsContent.classList.remove('hidden');
-                withdrawalsContent.classList.add('hidden');
-            } else {
-                withdrawalsBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer';
-                earningsBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
-                withdrawalsContent.classList.remove('hidden');
-                earningsContent.classList.add('hidden');
-            }
-        }
-
-        // ==========================================
-        // REKLAM İZLEME MODALI VE SAYAÇ MANTIĞI
-        // ==========================================
+        // Reklam İzleme Başlat
         function startAdWatch(adId) {
-            if (!appState.user) {
-                showToast('Reklam izleyip bakiye biriktirmek için önce giriş yapın veya üye olun.', 'warning');
-                openAuthModal();
-                return;
-            }
             if (appState.dailyWatched >= DAILY_LIMIT) {
-                showToast('Günlük maksimum reklam izleme limitine ulaştınız.', 'warning');
+                showToast('Günlük maksimum reklam izleme kotasına (20/20) ulaştınız.', 'error');
                 return;
             }
-            const ad = appState.ads.find(item => item.id === adId);
+            const ad = appState.ads.find(a => a.id === adId);
             if (!ad) return;
 
             currentAd = ad;
@@ -1131,13 +1037,11 @@ alter table sponsor_requests disable row level security;</textarea>
 
             document.getElementById('modal-ad-title').textContent = ad.title;
             document.getElementById('modal-ad-headline').textContent = ad.headline || ad.title;
-            document.getElementById('modal-ad-desc').innerHTML = ad.targetUrl 
-                ? `${ad.description} <br><a href="${ad.targetUrl}" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/25">Sponsor Sitesini Ziyaret Et ↗</a>`
-                : ad.description;
+            document.getElementById('modal-ad-desc').textContent = ad.description;
             document.getElementById('modal-reward-preview').textContent = `Ödül: +${formatCurrency(ad.reward)}`;
-            document.getElementById('modal-status-text').textContent = 'Reklam izleniyor...';
-            document.getElementById('modal-progress-bar').style.width = '0%';
             document.getElementById('modal-timer-badge').textContent = `${remainingSeconds} sn`;
+            document.getElementById('modal-progress-bar').style.width = '0%';
+            document.getElementById('modal-status-text').textContent = 'Reklam izleniyor...';
 
             const claimBtn = document.getElementById('claim-reward-btn');
             claimBtn.disabled = true;
@@ -1147,102 +1051,156 @@ alter table sponsor_requests disable row level security;</textarea>
             const modal = document.getElementById('ad-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            lucide.createIcons();
+
+            if (ad.targetUrl) {
+                window.open(ad.targetUrl, '_blank', 'noopener,noreferrer');
+            }
 
             clearInterval(adTimerInterval);
             adTimerInterval = setInterval(() => {
-                if (document.hidden) return; // Sekme arka plandayken sayacı duraklat (Anti-Hile)
                 remainingSeconds--;
-                updateAdModalProgress();
+                const elapsed = ad.duration - remainingSeconds;
+                const pct = Math.min(100, Math.round((elapsed / ad.duration) * 100));
+                document.getElementById('modal-timer-badge').textContent = `${Math.max(0, remainingSeconds)} sn`;
+                document.getElementById('modal-progress-bar').style.width = `${pct}%`;
 
                 if (remainingSeconds <= 0) {
-                    completeAdWatch();
+                    clearInterval(adTimerInterval);
+                    isAdCompleted = true;
+                    document.getElementById('modal-status-text').textContent = 'Süre tamamlandı! Ödülünüzü alabilirsiniz.';
+                    claimBtn.disabled = false;
+                    claimBtn.textContent = `+${formatCurrency(ad.reward)} Ödülü Al`;
+                    claimBtn.className = 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/20 cursor-pointer';
                 }
             }, 1000);
         }
 
-        function updateAdModalProgress() {
-            if (!currentAd) return;
-            const elapsed = currentAd.duration - Math.max(0, remainingSeconds);
-            const pct = Math.min(100, Math.round((elapsed / currentAd.duration) * 100));
-
-            document.getElementById('modal-progress-bar').style.width = `${pct}%`;
-            document.getElementById('modal-timer-badge').textContent = remainingSeconds > 0 ? `${remainingSeconds} sn` : 'Tamamlandı';
+        function attemptCloseAdModal() {
+            if (!isAdCompleted && adTimerInterval) {
+                clearInterval(adTimerInterval);
+                showToast('Reklam süresi dolmadan kapatıldığı için ödül kazanılmadı.', 'warning');
+            }
+            const modal = document.getElementById('ad-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentAd = null;
         }
 
-        function completeAdWatch() {
-            clearInterval(adTimerInterval);
-            isAdCompleted = true;
-
-            document.getElementById('modal-status-text').textContent = 'İzleme doğrulandı! Ödülünüz hazır.';
-
-            const claimBtn = document.getElementById('claim-reward-btn');
-            claimBtn.disabled = false;
-            claimBtn.textContent = `Ödülü Hesaba Aktar (+${formatCurrency(currentAd.reward)})`;
-            claimBtn.className = 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/25 cursor-pointer animate-pulse';
-        }
-
+        // Ödülü Bakiyeye Ekle
         async function claimAdReward() {
             if (!currentAd || !isAdCompleted || isClaimingReward) return;
             isClaimingReward = true;
 
-            const claimBtn = document.getElementById('claim-reward-btn');
-            claimBtn.disabled = true;
-
             const rewardAmount = Number(currentAd.reward);
-            const adTitle = currentAd.title;
-            const adSponsor = currentAd.sponsor;
-
             appState.balance = Number((appState.balance + rewardAmount).toFixed(2));
             appState.totalWatched += 1;
             appState.dailyWatched += 1;
+
             appState.earningsHistory.unshift({
-                title: adTitle,
-                sponsor: adSponsor,
-                reward: rewardAmount,
-                date: getFormattedDate()
+                id: 'earn-' + Date.now(),
+                title: currentAd.title,
+                amount: rewardAmount,
+                date: new Date().toLocaleString('tr-TR')
             });
 
             saveState();
-            await syncProfileToCloud();
-            updateUI();
-            closeAdModalForce();
-            showToast(`Tebrikler! ${formatCurrency(rewardAmount)} bakiyenize eklendi.`, 'success');
-        }
 
-        function attemptCloseAdModal() {
-            if (!isAdCompleted) {
-                showToast('Reklam süresi dolmadan kapatıldı, ödül kazanılmadı.', 'warning');
+            if (supabaseClient && appState.user) {
+                try {
+                    await supabaseClient.from('profiles').upsert({
+                        id: appState.user.id,
+                        full_name: appState.user.name,
+                        email: appState.user.email,
+                        balance: appState.balance,
+                        total_watched: appState.totalWatched,
+                        daily_watched: appState.dailyWatched,
+                        updated_at: new Date().toISOString()
+                    });
+                } catch (e) {}
             }
-            closeAdModalForce();
-        }
 
-        function closeAdModalForce() {
-            clearInterval(adTimerInterval);
-            currentAd = null;
-            isAdCompleted = false;
-            isClaimingReward = false;
+            showToast(`Tebrikler! ${formatCurrency(rewardAmount)} bakiyenize eklendi.`, 'success');
             const modal = document.getElementById('ad-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            currentAd = null;
+            renderAll();
         }
 
-        // ==========================================
-        // PARA ÇEKME MODALI MANTIĞI
-        // ==========================================
-        function openWithdrawModal() {
-            if (!appState.user) {
-                showToast('Para çekme talebi oluşturmak için giriş yapmalısınız.', 'warning');
-                openAuthModal();
-                return;
+        // Geçmiş Sekmeleri
+        function switchHistoryTab(tab) {
+            const earnBtn = document.getElementById('tab-earnings-btn');
+            const withBtn = document.getElementById('tab-withdrawals-btn');
+            const earnContent = document.getElementById('tab-earnings-content');
+            const withContent = document.getElementById('tab-withdrawals-content');
+
+            if (tab === 'earnings') {
+                earnBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer';
+                withBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
+                earnContent.classList.remove('hidden');
+                withContent.classList.add('hidden');
+            } else {
+                withBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 transition-colors cursor-pointer';
+                earnBtn.className = 'pb-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
+                withContent.classList.remove('hidden');
+                earnContent.classList.add('hidden');
             }
+        }
+
+        function renderHistoryLists() {
+            const earnList = document.getElementById('earnings-list');
+            if (earnList) {
+                if (appState.earningsHistory.length === 0) {
+                    earnList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Henüz reklam kazancı geçmişiniz bulunmuyor.</p>`;
+                } else {
+                    earnList.innerHTML = appState.earningsHistory.slice(0, 20).map(item => `
+                        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs sm:text-sm font-semibold text-zinc-200">${escapeHtml(item.title)}</p>
+                                <span class="text-[11px] text-zinc-500">${escapeHtml(item.date)}</span>
+                            </div>
+                            <span class="text-xs sm:text-sm font-bold text-emerald-400">+${formatCurrency(item.amount)}</span>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const withList = document.getElementById('withdrawals-list');
+            if (withList) {
+                const userRequests = appState.user
+                    ? appState.withdrawalRequests.filter(r => !r.user_id || r.user_id === appState.user.id)
+                    : appState.withdrawalRequests;
+
+                if (userRequests.length === 0) {
+                    withList.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Henüz para çekme talebiniz bulunmuyor.</p>`;
+                } else {
+                    withList.innerHTML = userRequests.map(req => {
+                        const statusClass = req.status === 'Ödendi'
+                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                            : req.status === 'Reddedildi'
+                                ? 'bg-red-500/15 text-red-400 border-red-500/30'
+                                : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                        return `
+                            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs sm:text-sm font-semibold text-zinc-200">${escapeHtml(req.method)} • ${formatCurrency(req.amount)}</p>
+                                    <span class="text-[11px] text-zinc-500">${escapeHtml(req.account)} • ${escapeHtml(req.date)}</span>
+                                </div>
+                                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${statusClass}">${escapeHtml(req.status)}</span>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        // Para Çekme Modalı
+        function openWithdrawModal() {
+            document.getElementById('withdraw-modal-balance').textContent = formatCurrency(appState.balance);
+            document.getElementById('withdraw-amount').value = appState.balance >= MIN_WITHDRAW ? appState.balance.toFixed(2) : '';
             const modal = document.getElementById('withdraw-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            document.getElementById('withdraw-modal-balance').textContent = formatCurrency(appState.balance);
-            if (appState.user?.name) {
-                document.getElementById('withdraw-name').value = appState.user.name;
-            }
         }
 
         function closeWithdrawModal() {
@@ -1259,80 +1217,62 @@ alter table sponsor_requests disable row level security;</textarea>
             const amount = parseFloat(document.getElementById('withdraw-amount').value);
 
             if (isNaN(amount) || amount < MIN_WITHDRAW) {
-                showToast(`Minimum para çekme tutarı ${formatCurrency(MIN_WITHDRAW)} olmalıdır.`, 'error');
+                showToast(`Minimum çekim tutarı ${formatCurrency(MIN_WITHDRAW)}'dir.`, 'error');
                 return;
             }
-
             if (amount > appState.balance) {
-                showToast('Yetersiz bakiye! Bakiyenizden fazla tutar çekemezsiniz.', 'error');
+                showToast('Yetersiz bakiye.', 'error');
                 return;
             }
 
+            appState.balance = Number((appState.balance - amount).toFixed(2));
             const newReq = {
-                id: 'req_' + Date.now(),
-                user_id: appState.user?.id || null,
+                id: 'wd-' + Date.now(),
+                user_id: appState.user ? appState.user.id : null,
                 method,
                 name,
                 account,
                 amount,
                 status: 'Beklemede',
-                date: getFormattedDate()
+                date: new Date().toLocaleString('tr-TR')
             };
 
-            appState.balance = Number((appState.balance - amount).toFixed(2));
             appState.withdrawalRequests.unshift(newReq);
-
             saveState();
-            await syncProfileToCloud();
+
             if (supabaseClient) {
-                await supabaseClient.from('withdrawals').insert(newReq);
+                try {
+                    await supabaseClient.from('withdrawals').insert(newReq);
+                    if (appState.user) {
+                        await supabaseClient.from('profiles').update({ balance: appState.balance }).eq('id', appState.user.id);
+                    }
+                } catch (err) {}
             }
 
-            updateUI();
             closeWithdrawModal();
             switchHistoryTab('withdrawals');
-            document.getElementById('withdraw-form').reset();
-            showToast(`${formatCurrency(amount)} tutarındaki çekim talebiniz alındı!`, 'success');
+            renderAll();
+            showToast('Para çekme talebiniz oluşturuldu ve yönetici onayına iletildi.', 'success');
         }
 
-        // ==========================================
-        // GERÇEK KULLANICI GİRİŞ / KAYIT MODALI
-        // ==========================================
-        function setAuthMode(mode) {
-            authMode = mode;
-            const loginBtn = document.getElementById('auth-mode-login');
-            const regBtn = document.getElementById('auth-mode-register');
-            const nameGroup = document.getElementById('auth-name-group');
-            const submitBtn = document.getElementById('auth-submit-btn');
-
-            if (mode === 'login') {
-                loginBtn.className = 'flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer';
-                regBtn.className = 'flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer';
-                nameGroup.classList.add('hidden');
-                submitBtn.textContent = 'Giriş Yap';
-            } else {
-                regBtn.className = 'flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer';
-                loginBtn.className = 'flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer';
-                nameGroup.classList.remove('hidden');
-                submitBtn.textContent = 'Üyeliği Tamamla';
-            }
-        }
-
+        // Kullanıcı Giriş / Kayıt Modalı
         function openAuthModal() {
             const modal = document.getElementById('auth-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const formContainer = document.getElementById('auth-form-container');
+            const loggedInView = document.getElementById('auth-logged-in-view');
 
             if (appState.user) {
-                document.getElementById('auth-form-container').classList.add('hidden');
-                document.getElementById('auth-logged-in-view').classList.remove('hidden');
+                formContainer.classList.add('hidden');
+                loggedInView.classList.remove('hidden');
                 document.getElementById('profile-display-name').textContent = appState.user.name;
                 document.getElementById('profile-display-email').textContent = appState.user.email;
             } else {
-                document.getElementById('auth-form-container').classList.remove('hidden');
-                document.getElementById('auth-logged-in-view').classList.add('hidden');
-                setAuthMode('login');
+                formContainer.classList.remove('hidden');
+                loggedInView.classList.add('hidden');
             }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function closeAuthModal() {
@@ -1341,83 +1281,95 @@ alter table sponsor_requests disable row level security;</textarea>
             modal.classList.remove('flex');
         }
 
+        function setAuthMode(mode) {
+            authMode = mode;
+            const loginBtn = document.getElementById('auth-mode-login');
+            const regBtn = document.getElementById('auth-mode-register');
+            const nameGroup = document.getElementById('auth-name-group');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (mode === 'register') {
+                regBtn.className = 'flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer';
+                loginBtn.className = 'flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer';
+                nameGroup.classList.remove('hidden');
+                submitBtn.textContent = 'Üyeliği Tamamla';
+            } else {
+                loginBtn.className = 'flex-1 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs transition-colors cursor-pointer';
+                regBtn.className = 'flex-1 py-1.5 rounded-lg text-zinc-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer';
+                nameGroup.classList.add('hidden');
+                submitBtn.textContent = 'Giriş Yap';
+            }
+        }
+
         async function handleUserAuth(e) {
             e.preventDefault();
-            const name = document.getElementById('auth-username').value.trim();
             const email = document.getElementById('auth-email').value.trim();
             const password = document.getElementById('auth-password').value;
+            const fullName = document.getElementById('auth-username').value.trim() || email.split('@')[0];
 
-            if (supabaseClient) {
+            if (!supabaseClient) {
+                appState.user = { id: null, name: fullName, email };
+                saveState();
+                closeAuthModal();
+                renderAll();
+                showToast('Giriş yapıldı (Yerel Mod).', 'success');
+                return;
+            }
+
+            try {
                 if (authMode === 'register') {
                     const { data, error } = await supabaseClient.auth.signUp({
                         email,
                         password,
-                        options: { data: { full_name: name || email.split('@')[0] } }
+                        options: { data: { full_name: fullName } }
                     });
-                    if (error) {
-                        showToast(error.message, 'error');
-                        return;
-                    }
+                    if (error) throw error;
                     if (data.user) {
-                        appState.user = { id: data.user.id, name: name || email.split('@')[0], email };
-                        await syncProfileToCloud();
+                        await loadUserProfileFromCloud(data.user);
+                        saveState();
+                        closeAuthModal();
+                        renderAll();
+                        showToast('Üyelik oluşturuldu ve giriş yapıldı!', 'success');
                     }
-                    showToast('Üyeliğiniz oluşturuldu ve giriş yapıldı!', 'success');
                 } else {
                     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                    if (error) {
-                        showToast('E-posta veya şifre hatalı!', 'error');
-                        return;
+                    if (error) throw error;
+                    if (data.user) {
+                        await loadUserProfileFromCloud(data.user);
+                        saveState();
+                        closeAuthModal();
+                        renderAll();
+                        showToast('Hoş geldiniz, ' + appState.user.name, 'success');
                     }
-                    await syncFromCloud();
-                    showToast(`Hoş geldiniz, ${appState.user.name}!`, 'success');
                 }
-            } else {
-                // Bulut henüz bağlanmamışsa yerel oturum aç
-                const displayName = name || email.split('@')[0];
-                appState.user = { id: 'local_' + email, name: displayName, email };
-                showToast(`Hoş geldiniz, ${displayName}!`, 'success');
+            } catch (err) {
+                showToast('Hata: ' + (err.message || 'Giriş yapılamadı.'), 'error');
             }
-
-            saveState();
-            updateUI();
-            closeAuthModal();
         }
 
         async function handleUserLogout() {
             if (supabaseClient) {
-                await supabaseClient.auth.signOut();
+                try { await supabaseClient.auth.signOut(); } catch (e) {}
             }
             appState.user = null;
-            appState.balance = 0;
-            appState.totalWatched = 0;
-            appState.dailyWatched = 0;
-            appState.earningsHistory = [];
             saveState();
-            updateUI();
             closeAuthModal();
-            showToast('Hesabınızdan çıkış yapıldı.', 'warning');
+            renderAll();
+            showToast('Hesaptan çıkış yapıldı.', 'info');
         }
 
-        // ==========================================
-        // YÖNETİCİ (ADMİN) PANELİ MANTIĞI
-        // ==========================================
+        // Yönetici (Admin) Paneli İşlemleri
         function openAdminModal() {
             const modal = document.getElementById('admin-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-
             if (isAdminAuthenticated) {
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
-                renderAdminDashboard();
-            } else {
-                document.getElementById('admin-login-view').classList.remove('hidden');
-                document.getElementById('admin-dashboard-view').classList.add('hidden');
-                document.getElementById('admin-login-error').classList.add('hidden');
-                document.getElementById('admin-password-input').value = '';
+                document.getElementById('admin-offerwall-url').value = appState.offerwallUrl || '';
+                document.getElementById('admin-adsterra-code').value = appState.adsterraCode || '';
+                renderAdminLists();
             }
-            lucide.createIcons();
         }
 
         function closeAdminModal() {
@@ -1428,116 +1380,27 @@ alter table sponsor_requests disable row level security;</textarea>
 
         function handleAdminLogin(e) {
             e.preventDefault();
-            const inputPass = document.getElementById('admin-password-input').value;
-            if (inputPass === appState.adminPassword) {
+            const pass = document.getElementById('admin-password-input').value;
+            const errEl = document.getElementById('admin-login-error');
+            if (pass === appState.adminPassword) {
                 isAdminAuthenticated = true;
+                errEl.classList.add('hidden');
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
-                renderAdminDashboard();
+                document.getElementById('admin-offerwall-url').value = appState.offerwallUrl || '';
+                document.getElementById('admin-adsterra-code').value = appState.adsterraCode || '';
+                renderAdminLists();
                 lucide.createIcons();
-                showToast('Yönetici paneline giriş yapıldı.', 'success');
             } else {
-                document.getElementById('admin-login-error').classList.remove('hidden');
-            }
-        }
-
-        function renderAdminDashboard() {
-            const pendingCount = appState.withdrawalRequests.filter(r => r.status === 'Beklemede').length;
-            const totalPaid = appState.withdrawalRequests
-                .filter(r => r.status === 'Ödendi')
-                .reduce((sum, r) => sum + Number(r.amount), 0);
-
-            document.getElementById('admin-stat-pending').textContent = pendingCount;
-            document.getElementById('admin-stat-paid').textContent = formatCurrency(totalPaid);
-            document.getElementById('admin-stat-views').textContent = appState.totalWatched;
-            document.getElementById('admin-offerwall-url').value = appState.offerwallUrl || '';
-
-            // Supabase ayarlarını doldur
-            try {
-                const rawSb = localStorage.getItem(SB_CONFIG_KEY);
-                const badge = document.getElementById('db-connection-badge');
-                if (rawSb) {
-                    const parsedSb = JSON.parse(rawSb);
-                    document.getElementById('sb-url-input').value = parsedSb.url || DEFAULT_SB_URL;
-                    document.getElementById('sb-key-input').value = parsedSb.key || DEFAULT_SB_KEY;
-                } else {
-                    document.getElementById('sb-url-input').value = DEFAULT_SB_URL;
-                    document.getElementById('sb-key-input').value = DEFAULT_SB_KEY;
-                }
-                badge.textContent = 'Bulut Bağlı (Canlı)';
-                badge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-            } catch (e) {}
-
-            const listEl = document.getElementById('admin-withdrawals-list');
-            if (appState.withdrawalRequests.length === 0) {
-                listEl.innerHTML = `<div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-500 text-center">Henüz işlem bekleyen çekim talebi yok.</div>`;
-            } else {
-                listEl.innerHTML = appState.withdrawalRequests.map((req, idx) => `
-                    <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-sm font-bold text-white">${req.name}</span>
-                                <span class="text-xs font-extrabold text-emerald-400">${formatCurrency(req.amount)}</span>
-                            </div>
-                            <p class="text-[11px] text-zinc-400 mt-0.5">${req.method} • <span class="text-zinc-300 select-all">${req.account}</span></p>
-                            <span class="text-[10px] text-zinc-500">${req.date} • Durum: <strong>${req.status}</strong></span>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            ${req.status === 'Beklemede' ? `
-                                <button onclick="updateWithdrawStatus(${idx}, 'Ödendi')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-colors cursor-pointer">
-                                    Onayla (Ödendi)
-                                </button>
-                                <button onclick="updateWithdrawStatus(${idx}, 'Reddedildi')" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 font-semibold text-xs transition-colors cursor-pointer">
-                                    Reddet & İade Et
-                                </button>
-                            ` : `
-                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${req.status === 'Ödendi' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}">
-                                    ${req.status}
-                                </span>
-                            `}
-                        </div>
-                    </div>
-                `).join('');
-            }
-
-            // Yayındaki Reklamları Listele
-            const adminAdsEl = document.getElementById('admin-ads-list');
-            adminAdsEl.innerHTML = appState.ads.map((ad, idx) => `
-                <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2">
-                    <div>
-                        <p class="text-xs font-bold text-white">${ad.title} <span class="text-zinc-500">(${ad.sponsor})</span></p>
-                        <span class="text-[11px] text-emerald-400">+${formatCurrency(ad.reward)} • ${ad.duration} sn</span>
-                    </div>
-                    <button type="button" onclick="deleteAdminAd(${idx})" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold cursor-pointer">
-                        Kaldır
-                    </button>
-                </div>
-            `).join('');
-
-            // Reklamveren Başvurularını Listele
-            const sponsorsEl = document.getElementById('admin-sponsors-list');
-            if (appState.sponsorRequests.length === 0) {
-                sponsorsEl.innerHTML = `<div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-500 text-center">Henüz doğrudan reklam başvurusu bulunmuyor.</div>`;
-            } else {
-                sponsorsEl.innerHTML = appState.sponsorRequests.map(sp => `
-                    <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-white">${sp.brand}</span>
-                            <span class="text-[11px] text-emerald-400 font-semibold">${sp.package}</span>
-                        </div>
-                        <p class="text-[11px] text-zinc-400">İletişim: <span class="text-zinc-200">${sp.contact}</span> • URL: <a href="${sp.url}" target="_blank" class="text-amber-400 underline">${sp.url}</a></p>
-                        <span class="text-[10px] text-zinc-500 block">${sp.date}</span>
-                    </div>
-                `).join('');
+                errEl.classList.remove('hidden');
             }
         }
 
         function switchAdminTab(tab) {
             const tabs = ['payments', 'ads', 'sponsors', 'database'];
             tabs.forEach(t => {
-                const btn = document.getElementById(`admin-tab-${t}`);
-                const panel = document.getElementById(`admin-panel-${t}`);
+                const btn = document.getElementById('admin-tab-' + t);
+                const panel = document.getElementById('admin-panel-' + t);
                 if (t === tab) {
                     btn.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold text-xs whitespace-nowrap cursor-pointer';
                     panel.classList.remove('hidden');
@@ -1548,94 +1411,168 @@ alter table sponsor_requests disable row level security;</textarea>
             });
         }
 
-        async function saveSupabaseConfig() {
+        function renderAdminLists() {
+            const pendingCount = appState.withdrawalRequests.filter(r => r.status === 'Beklemede').length;
+            const paidTotal = appState.withdrawalRequests
+                .filter(r => r.status === 'Ödendi')
+                .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+
+            document.getElementById('admin-stat-pending').textContent = pendingCount;
+            document.getElementById('admin-stat-paid').textContent = formatCurrency(paidTotal);
+            document.getElementById('admin-stat-views').textContent = appState.totalWatched;
+
+            const wdContainer = document.getElementById('admin-withdrawals-list');
+            if (appState.withdrawalRequests.length === 0) {
+                wdContainer.innerHTML = `<p class="text-xs text-zinc-500">Henüz para çekme talebi yok.</p>`;
+            } else {
+                wdContainer.innerHTML = appState.withdrawalRequests.map(req => `
+                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <p class="text-xs font-bold text-white">${escapeHtml(req.name)} — ${formatCurrency(req.amount)}</p>
+                            <p class="text-[11px] text-zinc-400">${escapeHtml(req.method)} | ${escapeHtml(req.account)}</p>
+                            <span class="text-[10px] text-zinc-500">${escapeHtml(req.date)} • Durum: <strong>${escapeHtml(req.status)}</strong></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="updateWithdrawalStatus('${req.id}', 'Ödendi')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs font-semibold cursor-pointer">Onayla</button>
+                            <button onclick="updateWithdrawalStatus('${req.id}', 'Reddedildi')" class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold cursor-pointer">Reddet</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const adsContainer = document.getElementById('admin-ads-list');
+            adsContainer.innerHTML = appState.ads.map(ad => `
+                <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold text-white">${escapeHtml(ad.title)} (${ad.duration} sn • +${formatCurrency(ad.reward)})</p>
+                        <span class="text-[11px] text-zinc-500">Sponsor: ${escapeHtml(ad.sponsor)}</span>
+                    </div>
+                    <button onclick="deleteAdminAd('${ad.id}')" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs cursor-pointer">Sil</button>
+                </div>
+            `).join('');
+
+            const sponsorsContainer = document.getElementById('admin-sponsors-list');
+            if (!appState.sponsorRequests || appState.sponsorRequests.length === 0) {
+                sponsorsContainer.innerHTML = `<p class="text-xs text-zinc-500">Henüz reklamveren başvurusu bulunmuyor.</p>`;
+            } else {
+                sponsorsContainer.innerHTML = appState.sponsorRequests.map(sp => `
+                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
+                        <p class="text-xs font-bold text-emerald-400">${escapeHtml(sp.brand)} — ${escapeHtml(sp.package)}</p>
+                        <p class="text-[11px] text-zinc-300">İletişim: ${escapeHtml(sp.contact)} | URL: ${escapeHtml(sp.url)}</p>
+                        <span class="text-[10px] text-zinc-500">${escapeHtml(sp.date)}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function updateWithdrawalStatus(id, status) {
+            const target = appState.withdrawalRequests.find(r => r.id === id);
+            if (!target) return;
+            target.status = status;
+            saveState();
+            if (supabaseClient) {
+                try { await supabaseClient.from('withdrawals').update({ status }).eq('id', id); } catch (e) {}
+            }
+            renderAll();
+            showToast(`Talep durumu "${status}" olarak güncellendi.`, 'success');
+        }
+
+        function changeAdminPassword() {
+            const newPass = document.getElementById('new-admin-pass').value.trim();
+            if (newPass.length < 4) {
+                showToast('Şifre en az 4 karakter olmalıdır.', 'error');
+                return;
+            }
+            appState.adminPassword = newPass;
+            saveState();
+            document.getElementById('new-admin-pass').value = '';
+            showToast('Yönetici şifresi güncellendi.', 'success');
+        }
+
+        function saveOfferwallUrl() {
+            appState.offerwallUrl = document.getElementById('admin-offerwall-url').value.trim();
+            saveState();
+            renderOfferwall();
+            showToast('Offerwall bağlantısı kaydedildi.', 'success');
+        }
+
+        function saveAdsterraCode() {
+            appState.adsterraCode = document.getElementById('admin-adsterra-code').value.trim();
+            saveState();
+            renderAdsterraBanner();
+            showToast('Adsterra reklam kodu güncellendi.', 'success');
+        }
+
+        async function handleAdminAddAd(e) {
+            e.preventDefault();
+            const newAd = {
+                id: 'ad-' + Date.now(),
+                title: document.getElementById('new-ad-title').value.trim(),
+                sponsor: document.getElementById('new-ad-sponsor').value.trim(),
+                category: 'Sponsorlu',
+                duration: parseInt(document.getElementById('new-ad-duration').value, 10) || 15,
+                reward: parseFloat(document.getElementById('new-ad-reward').value) || 0.50,
+                headline: document.getElementById('new-ad-title').value.trim(),
+                description: document.getElementById('new-ad-desc').value.trim(),
+                targetUrl: document.getElementById('new-ad-link').value.trim(),
+                icon: 'sparkles'
+            };
+
+            appState.ads.unshift(newAd);
+            saveState();
+
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from('ads').insert({
+                        id: newAd.id,
+                        title: newAd.title,
+                        sponsor: newAd.sponsor,
+                        category: newAd.category,
+                        duration: newAd.duration,
+                        reward: newAd.reward,
+                        headline: newAd.headline,
+                        description: newAd.description,
+                        target_url: newAd.targetUrl
+                    });
+                } catch (err) {}
+            }
+
+            e.target.reset();
+            renderAll();
+            showToast('Yeni reklam yayına alındı.', 'success');
+        }
+
+        async function deleteAdminAd(id) {
+            appState.ads = appState.ads.filter(a => a.id !== id);
+            saveState();
+            if (supabaseClient) {
+                try { await supabaseClient.from('ads').delete().eq('id', id); } catch (e) {}
+            }
+            renderAll();
+            showToast('Reklam yayından kaldırıldı.', 'info');
+        }
+
+        function saveSupabaseConfig() {
             const url = document.getElementById('sb-url-input').value.trim();
             const key = document.getElementById('sb-key-input').value.trim();
             if (!url || !key) {
-                showToast('Lütfen geçerli bir Project URL ve Anon Key girin.', 'error');
+                showToast('Lütfen Project URL ve API Key alanlarını doldurun.', 'error');
                 return;
             }
             localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
-            if (initSupabase()) {
-                await syncFromCloud();
-                updateUI();
-                showToast('Supabase bulut veritabanı başarıyla bağlandı!', 'success');
-            } else {
-                showToast('Bağlantı bilgileri geçersiz.', 'error');
-            }
+            initSupabaseFromConfig();
+            syncInitialCloudData().then(() => renderAll());
+            showToast('Supabase bulut veritabanı bağlandı!', 'success');
         }
 
         function copySupabaseSql() {
             const textarea = document.getElementById('supabase-sql-code');
             textarea.select();
             document.execCommand('copy');
-            showToast('SQL kurulum kodu panoya kopyalandı!', 'success');
+            showToast('SQL kurulum kodu panoya kopyalandı.', 'success');
         }
 
-        function saveOfferwallUrl() {
-            const url = document.getElementById('admin-offerwall-url').value.trim();
-            appState.offerwallUrl = url;
-            saveState();
-            updateUI();
-            showToast(url ? 'Reklam ağı bağlantısı kaydedildi!' : 'Reklam ağı bağlantısı kaldırıldı.', 'success');
-        }
-
-        async function handleAdminAddAd(e) {
-            e.preventDefault();
-            const title = document.getElementById('new-ad-title').value.trim();
-            const sponsor = document.getElementById('new-ad-sponsor').value.trim();
-            const duration = parseInt(document.getElementById('new-ad-duration').value, 10);
-            const reward = parseFloat(document.getElementById('new-ad-reward').value);
-            const targetUrl = document.getElementById('new-ad-link').value.trim();
-            const description = document.getElementById('new-ad-desc').value.trim();
-
-            const newAd = {
-                id: 'ad-' + Date.now(),
-                title,
-                sponsor,
-                category: 'Sponsorlu',
-                duration,
-                reward,
-                headline: title,
-                description,
-                targetUrl
-            };
-
-            appState.ads.unshift(newAd);
-            if (supabaseClient) {
-                await supabaseClient.from('ads').insert({
-                    id: newAd.id,
-                    title: newAd.title,
-                    sponsor: newAd.sponsor,
-                    category: newAd.category,
-                    duration: newAd.duration,
-                    reward: newAd.reward,
-                    headline: newAd.headline,
-                    description: newAd.description,
-                    target_url: newAd.targetUrl
-                });
-            }
-
-            saveState();
-            updateUI();
-            e.target.reset();
-            showToast('Yeni reklam yayına alındı!', 'success');
-        }
-
-        async function deleteAdminAd(index) {
-            const removed = appState.ads[index];
-            appState.ads.splice(index, 1);
-            if (supabaseClient && removed?.id) {
-                await supabaseClient.from('ads').delete().eq('id', removed.id);
-            }
-            saveState();
-            updateUI();
-            showToast('Reklam yayından kaldırıldı.', 'warning');
-        }
-
-        // ==========================================
-        // REKLAM VER & YASAL MODALLAR
-        // ==========================================
+        // Reklam Ver (Sponsor Başvuru) Modalı
         function openAdvertiseModal() {
             const modal = document.getElementById('advertise-modal');
             modal.classList.remove('hidden');
@@ -1650,51 +1587,34 @@ alter table sponsor_requests disable row level security;</textarea>
 
         async function handleSponsorSubmit(e) {
             e.preventDefault();
-            const brand = document.getElementById('sponsor-brand').value.trim();
-            const contact = document.getElementById('sponsor-contact').value.trim();
-            const pkg = document.getElementById('sponsor-package').value;
-            const url = document.getElementById('sponsor-url').value.trim();
-
-            const reqObj = {
-                brand,
-                contact,
-                package: pkg,
-                url,
-                date: getFormattedDate()
+            const req = {
+                brand: document.getElementById('sponsor-brand').value.trim(),
+                contact: document.getElementById('sponsor-contact').value.trim(),
+                package: document.getElementById('sponsor-package').value,
+                url: document.getElementById('sponsor-url').value.trim(),
+                date: new Date().toLocaleString('tr-TR')
             };
-
-            appState.sponsorRequests.unshift(reqObj);
-            if (supabaseClient) {
-                await supabaseClient.from('sponsor_requests').insert(reqObj);
-            }
-
+            appState.sponsorRequests.unshift(req);
             saveState();
-            if (isAdminAuthenticated) renderAdminDashboard();
+            if (supabaseClient) {
+                try { await supabaseClient.from('sponsor_requests').insert(req); } catch (err) {}
+            }
             e.target.reset();
             closeAdvertiseModal();
-            showToast('Reklam talebiniz alındı! Yönetici paneline iletildi.', 'success');
+            showToast('Reklam başvurunuz alındı! En kısa sürede dönüş yapılacaktır.', 'success');
         }
 
+        // Yasal Metinler Modalı
         function openLegalModal(type) {
             const titleEl = document.getElementById('legal-modal-title');
             const bodyEl = document.getElementById('legal-modal-body');
-
             if (type === 'terms') {
                 titleEl.textContent = 'Kullanım Koşulları';
-                bodyEl.innerHTML = `
-                    <p><strong>1. Hizmet Tanımı:</strong> Easy Money, kullanıcıların sponsorlu reklam içeriklerini izleyerek platform içi bakiye kazandığı ödüllü reklam platformudur.</p>
-                    <p><strong>2. Adil Kullanım ve Anti-Bot Kuralı:</strong> Otomatik tıklama yazılımları (bot), VPN/Proxy ile çoklu hesap açma veya reklam süresini manipüle etme girişimleri tespit edildiğinde ilgili hesap kalıcı olarak kapatılır ve bakiye iptal edilir.</p>
-                    <p><strong>3. Ödeme Şartları:</strong> Minimum çekim limiti ₺50,00 olup, onaylanan talepler kayıtlı IBAN veya Papara hesabına 1-3 iş günü içinde aktarılır.</p>
-                `;
+                bodyEl.innerHTML = `<p>Easy Money platformunda kullanıcılar sponsorlu reklamları belirtilen süre boyunca izleyerek bakiye kazanır.</p><p>Otomatik bot, VPN/proxy veya sahte tıklama yazılımları kullanmak yasaktır ve hesap bakiyesinin iptaline yol açar. Minimum ödeme çekim limiti ₺50,00'dir.</p>`;
             } else {
                 titleEl.textContent = 'Gizlilik Politikası';
-                bodyEl.innerHTML = `
-                    <p><strong>1. Toplanan Veriler:</strong> Platformumuz yalnızca hesap oluşturma ve ödeme transferi için gerekli olan ad-soyad, e-posta ve ödeme hesap bilgilerini işler.</p>
-                    <p><strong>2. Reklam Ağları ve Çerezler:</strong> Anlaşmalı üçüncü taraf reklam ağları (Offerwall sağlayıcıları), reklam gösterimlerini doğrulamak ve mükerrer izlemeleri önlemek amacıyla anonim cihaz/tarayıcı tanımlayıcıları kullanabilir.</p>
-                    <p><strong>3. Veri Güvenliği:</strong> Kullanıcı bilgileriniz üçüncü şahıslarla pazarlama amacıyla paylaşılmaz.</p>
-                `;
+                bodyEl.innerHTML = `<p>Üyelik sırasında paylaşılan ad, e-posta ve ödeme bilgileri yalnızca kullanıcı bakiyelerinin takibi ve ödeme taleplerinin gerçekleştirilmesi amacıyla güvenli bulut veritabanında saklanır.</p>`;
             }
-
             const modal = document.getElementById('legal-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1706,65 +1626,39 @@ alter table sponsor_requests disable row level security;</textarea>
             modal.classList.remove('flex');
         }
 
-        async function updateWithdrawStatus(index, newStatus) {
-            const req = appState.withdrawalRequests[index];
-            if (!req || req.status !== 'Beklemede') return;
-
-            req.status = newStatus;
-            if (newStatus === 'Reddedildi') {
-                appState.balance = Number((appState.balance + Number(req.amount)).toFixed(2));
-                await syncProfileToCloud();
-            }
-
-            if (supabaseClient) {
-                await supabaseClient.from('withdrawals').update({ status: newStatus }).eq('id', req.id);
-            }
-
-            saveState();
-            updateUI();
-            showToast(`Talep "${newStatus}" olarak güncellendi.`, newStatus === 'Ödendi' ? 'success' : 'warning');
-        }
-
-        function changeAdminPassword() {
-            const newPass = document.getElementById('new-admin-pass').value.trim();
-            if (newPass.length < 4) {
-                showToast('Yeni şifre en az 4 karakter olmalıdır.', 'error');
-                return;
-            }
-            appState.adminPassword = newPass;
-            saveState();
-            document.getElementById('new-admin-pass').value = '';
-            showToast('Yönetici şifresi güncellendi!', 'success');
-        }
-
-        // Yerel Önbelleği Sıfırlama
         function resetDemoData() {
             localStorage.removeItem(STORAGE_KEY);
-            appState = {
-                user: null,
-                adminPassword: 'admin123',
-                offerwallUrl: '',
-                ads: [...DEFAULT_ADS],
-                sponsorRequests: [],
-                balance: 0.00,
-                totalWatched: 0,
-                dailyWatched: 0,
-                earningsHistory: [],
-                withdrawalRequests: []
-            };
-            isAdminAuthenticated = false;
-            updateUI();
-            showToast('Yerel önbellek temizlendi.', 'warning');
+            location.reload();
         }
 
-        // Başlangıç
-        window.addEventListener('DOMContentLoaded', async () => {
-            loadState();
-            if (initSupabase()) {
-                await syncFromCloud();
-            }
-            updateUI();
-        });
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Bildirim (Toast) Gösterimi
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/40 text-red-200',
+                warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+                info: 'bg-zinc-900/95 border-zinc-700 text-zinc-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
     </script>
 </body>
 </html>
