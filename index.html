@@ -123,7 +123,7 @@
                         <span class="text-xs text-zinc-400 block">Çekilebilir Toplam Bakiyeniz</span>
                         <div class="flex items-baseline gap-2 mt-0.5">
                             <span id="hero-balance" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">₺0.00</span>
-                            <span class="text-xs text-zinc-500">Min. Çekim: ₺50.00</span>
+                            <span class="text-xs text-zinc-500">Min. Çekim: ₺500.00</span>
                         </div>
                     </div>
 
@@ -345,8 +345,9 @@
 
             <!-- Kayıt Formu -->
             <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-4">
-                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
-                    Yeni üyelere özel <strong>₺5.00 Hoş Geldin Bonusu</strong> anında bakiyenize tanımlanır!
+                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 space-y-1">
+                    <div>İlk 100 üyeye özel <strong>₺100.00 Hoş Geldin Bonusu</strong> anında bakiyenize tanımlanır!</div>
+                    <div id="welcome-bonus-quota-text" class="text-[11px] text-amber-300 font-semibold">Kalan ₺100.00 Bonus Kontenjanı kontrol ediliyor...</div>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-zinc-400 mb-1.5">Ad Soyad</label>
@@ -361,7 +362,7 @@
                     <input id="reg-password" type="password" required minlength="6" placeholder="En az 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
-                    Ücretsiz Üye Ol & ₺5.00 Kazan
+                    Ücretsiz Üye Ol & ₺100.00 Kazan
                 </button>
             </form>
         </div>
@@ -400,8 +401,8 @@
                     <input id="withdraw-account" type="text" required placeholder="TR00 0000 0000 0000 0000 0000 00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Çekilecek Tutar (Min. ₺50.00)</label>
-                    <input id="withdraw-amount" type="number" step="0.01" min="50" required placeholder="50.00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Çekilecek Tutar (Min. ₺500.00)</label>
+                    <input id="withdraw-amount" type="number" step="0.01" min="500" required placeholder="500.00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-colors cursor-pointer">
                     Çekim Talebini Gönder
@@ -616,7 +617,7 @@ alter table sponsor_requests disable row level security;</pre>
                 </div>
                 <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
                     <h4 class="text-sm font-bold text-amber-400">2. Alt Limit ve Çekim Kuralları</h4>
-                    <p class="text-xs text-zinc-400 leading-relaxed">Minimum çekim tutarı <strong class="text-white">₺50.00</strong>'dir. Ödemeler banka havalesi/EFT (IBAN), Papara ve USDT üzerinden işleme alınır. Hatalı IBAN veya hesap bilgisinden kullanıcı sorumludur.</p>
+                    <p class="text-xs text-zinc-400 leading-relaxed">Minimum çekim tutarı <strong class="text-white">₺500.00</strong>'dir. Ödemeler banka havalesi/EFT (IBAN), Papara ve USDT üzerinden işleme alınır. Hatalı IBAN veya hesap bilgisinden kullanıcı sorumludur.</p>
                 </div>
                 <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
                     <h4 class="text-sm font-bold text-sky-400">3. Gizlilik Politikası</h4>
@@ -1684,8 +1685,42 @@ alter table sponsor_requests disable row level security;</pre>
         // =====================================================================
         // KULLANICI GİRİŞ / KAYIT İŞLEMLERİ
         // =====================================================================
+        const FIRST_100_BONUS_LIMIT = 100;
+        const FIRST_100_BONUS_AMOUNT = 100.00;
+        const STANDARD_BONUS_AMOUNT = 5.00;
+
+        async function getWelcomeBonusInfo() {
+            let registeredCount = Number(localStorage.getItem('easymoney_registered_count') || 0);
+            if (supabaseClient) {
+                try {
+                    const { count, error } = await supabaseClient
+                        .from('profiles')
+                        .select('*', { count: 'exact', head: true });
+                    if (!error && typeof count === 'number') {
+                        registeredCount = count;
+                        localStorage.setItem('easymoney_registered_count', String(count));
+                    }
+                } catch (e) {}
+            }
+            const remaining = Math.max(0, FIRST_100_BONUS_LIMIT - registeredCount);
+            const bonusAmount = remaining > 0 ? FIRST_100_BONUS_AMOUNT : STANDARD_BONUS_AMOUNT;
+            return { registeredCount, remaining, bonusAmount };
+        }
+
+        async function refreshWelcomeBonusBanner() {
+            const quotaEl = document.getElementById('welcome-bonus-quota-text');
+            if (!quotaEl) return;
+            const { remaining } = await getWelcomeBonusInfo();
+            if (remaining > 0) {
+                quotaEl.textContent = `İlk 100 Kişi Kampanyası Aktif • Kalan Kontenjan: ${remaining} / 100 Kişi`;
+            } else {
+                quotaEl.textContent = 'İlk 100 kişi kontenjanı doldu • Standart Hoş Geldin Bonusu: ₺5.00';
+            }
+        }
+
         function openAuthModal() {
             document.getElementById('auth-modal').classList.remove('hidden');
+            refreshWelcomeBonusBanner();
         }
 
         function closeAuthModal() {
@@ -1760,17 +1795,22 @@ alter table sponsor_requests disable row level security;</pre>
             const email = document.getElementById('reg-email').value.trim();
             const password = document.getElementById('reg-password').value;
 
+            const { registeredCount, remaining, bonusAmount } = await getWelcomeBonusInfo();
+            const bonusTitle = remaining > 0
+                ? 'İlk 100 Üyeye Özel Hoş Geldin Bonusu'
+                : 'Yeni Üyelik Hoş Geldin Bonusu';
+
             if (supabaseClient) {
                 try {
                     const { data, error } = await supabaseClient.auth.signUp({ email, password });
                     if (!error && data && data.user) {
                         const sbUser = data.user;
                         appState.user = { id: sbUser.id, name, email };
-                        appState.balance = Number((appState.balance + 5.00).toFixed(2));
+                        appState.balance = Number((appState.balance + bonusAmount).toFixed(2));
                         appState.earningsHistory.unshift({
                             type: 'earning',
-                            title: 'Yeni Üyelik Hoş Geldin Bonusu',
-                            amount: 5.00,
+                            title: bonusTitle,
+                            amount: bonusAmount,
                             date: 'Az önce'
                         });
 
@@ -1783,12 +1823,32 @@ alter table sponsor_requests disable row level security;</pre>
                             daily_watched: appState.dailyWatched
                         });
 
+                        localStorage.setItem('easymoney_registered_count', String(registeredCount + 1));
                         saveState();
                         closeAuthModal();
                         renderAll();
-                        showToast('Üyeliğiniz oluşturuldu ve ₺5.00 Hoş Geldin Bonusu tanımlandı!', 'success');
+                        showToast(`Üyeliğiniz oluşturuldu ve ${formatCurrency(bonusAmount)} Hoş Geldin Bonusu tanımlandı!`, 'success');
                         return;
                     }
+                } catch (err) {
+                    console.warn('Bulut kayıt yedek moda geçiyor:', err);
+                }
+            }
+
+            appState.user = { name, email };
+            appState.balance = Number((appState.balance + bonusAmount).toFixed(2));
+            appState.earningsHistory.unshift({
+                type: 'earning',
+                title: bonusTitle,
+                amount: bonusAmount,
+                date: 'Az önce'
+            });
+            localStorage.setItem('easymoney_registered_count', String(registeredCount + 1));
+            saveState();
+            closeAuthModal();
+            renderAll();
+            showToast(`Üyeliğiniz oluşturuldu ve ${formatCurrency(bonusAmount)} Hoş Geldin Bonusu tanımlandı!`, 'success');
+        }
                 } catch (err) {
                     console.warn('Bulut kayıt yedek moda geçiyor:', err);
                 }
@@ -1844,8 +1904,8 @@ alter table sponsor_requests disable row level security;</pre>
             const account = document.getElementById('withdraw-account').value.trim();
             const amount = parseFloat(document.getElementById('withdraw-amount').value);
 
-            if (isNaN(amount) || amount < 50) {
-                showToast('Minimum para çekme tutarı ₺50.00’dir.', 'error');
+            if (isNaN(amount) || amount < 500) {
+                showToast('Minimum para çekme tutarı ₺500.00’dir.', 'error');
                 return;
             }
             if (amount > appState.balance) {
