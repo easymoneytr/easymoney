@@ -280,17 +280,28 @@
             </div>
 
             <!-- Reklam İçerik Alanı -->
-            <div id="modal-ad-body" class="relative p-6 sm:p-8 flex flex-col items-center justify-center text-center min-h-[260px] bg-gradient-to-b from-zinc-900 to-zinc-950">
-                <div id="modal-ad-icon-wrap" class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 text-emerald-400">
-                    <i data-lucide="sparkles" class="w-8 h-8"></i>
+            <div id="modal-ad-body" class="relative p-5 sm:p-6 flex flex-col items-center justify-center text-center min-h-[280px] bg-gradient-to-b from-zinc-900 to-zinc-950">
+                <!-- Video Oynatıcı Alanı (Video URL varsa aktif olur) -->
+                <div id="modal-video-wrapper" class="hidden w-full max-w-lg mb-4 rounded-xl overflow-hidden border border-zinc-800 bg-black aspect-video shadow-xl">
+                    <div id="modal-video-container" class="w-full h-full"></div>
                 </div>
-                <h4 id="modal-ad-headline" class="text-xl sm:text-2xl font-extrabold text-white mb-2">Sponsor Kampanyası</h4>
-                <p id="modal-ad-desc" class="text-xs sm:text-sm text-zinc-400 max-w-md mb-6">
-                    Sponsorlu tanıtım içeriği oynatılıyor. Ödülünüz için geri sayımın tamamlanmasını bekleyin.
-                </p>
+
+                <!-- Standart / Sponsor Kampanya Görünümü -->
+                <div id="modal-campaign-info" class="flex flex-col items-center">
+                    <div id="modal-ad-icon-wrap" class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-3 text-emerald-400">
+                        <i data-lucide="play-circle" class="w-7 h-7"></i>
+                    </div>
+                    <h4 id="modal-ad-headline" class="text-lg sm:text-xl font-extrabold text-white mb-1.5">Sponsor Kampanyası</h4>
+                    <p id="modal-ad-desc" class="text-xs sm:text-sm text-zinc-400 max-w-md mb-4">
+                        Sponsorlu tanıtım içeriği oynatılıyor. Ödülünüz için geri sayımın tamamlanmasını bekleyin.
+                    </p>
+                </div>
+
+                <!-- Modal İçi Adsterra Reklam Gösterim Alanı (Her izlemede gelir üretir) -->
+                <div id="modal-adsterra-slot" class="w-full flex justify-center items-center my-2 min-h-[60px] overflow-x-auto"></div>
 
                 <!-- İlerleme Çubuğu -->
-                <div class="w-full max-w-md space-y-2">
+                <div class="w-full max-w-md space-y-2 mt-3">
                     <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
                         <div id="modal-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 0%"></div>
                     </div>
@@ -554,17 +565,18 @@
 
                     <!-- Yeni Özel Reklam Ekleme -->
                     <form onsubmit="handleAdminAddAd(event)" class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Siteye Yeni Sponsorlu Reklam Ekle</h4>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Siteye Yeni Video / Sponsorlu Reklam Ekle</h4>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <input type="text" id="new-ad-title" required placeholder="Reklam Başlığı (Örn: X Marka İndirimi)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
+                            <input type="text" id="new-ad-title" required placeholder="Reklam Başlığı (Örn: Tanıtım Videosu)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
                             <input type="text" id="new-ad-sponsor" required placeholder="Sponsor / Marka Adı" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
                             <input type="number" id="new-ad-duration" min="5" max="120" required placeholder="Süre (Saniye - Örn: 15)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
                             <input type="number" id="new-ad-reward" step="0.05" min="0.05" required placeholder="Kullanıcı Ödülü (₺ - Örn: 0.75)" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
                         </div>
-                        <input type="url" id="new-ad-link" placeholder="Hedef Web Sitesi URL (İsteğe bağlı: https://...)" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <input type="url" id="new-ad-video" placeholder="Video URL (YouTube veya .mp4 linki - İsteğe bağlı)" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <input type="url" id="new-ad-link" placeholder="Hedef Web Sitesi / Adsterra Direct Link URL (İsteğe bağlı)" class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <input type="text" id="new-ad-desc" required placeholder="Kısa reklam açıklaması..." class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <button type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
-                            + Reklamı Yayına Al
+                            + Video / Reklamı Yayına Al
                         </button>
                     </form>
 
@@ -720,13 +732,14 @@ alter table sponsor_requests disable row level security;</textarea>
         const DEFAULT_ADS = [
             {
                 id: 'ad-1',
-                title: 'Kripto & Finans Borsa Tanıtımı',
+                title: 'Kripto & Finans Borsa Video Tanıtımı',
                 sponsor: 'NovaExchange',
-                category: 'Finans',
+                category: 'Video Reklam',
                 duration: 15,
                 reward: 0.75,
                 headline: 'Yeni Nesil Komisyonsuz İşlem Platformu',
-                description: 'İlk üyeliğe özel sıfır komisyon fırsatını inceleyin. Ödülünüz için geri sayımın bitmesini bekleyin.',
+                description: 'Tanıtım videosu oynatılıyor. Ödülünüz için geri sayımın tamamlanmasını bekleyin.',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
                 targetUrl: '',
                 icon: 'trending-up'
             },
@@ -734,11 +747,12 @@ alter table sponsor_requests disable row level security;</textarea>
                 id: 'ad-2',
                 title: 'Mobil Strateji Oyunu Fragmanı',
                 sponsor: 'ApexGames',
-                category: 'Oyun',
+                category: 'Video Reklam',
                 duration: 20,
                 reward: 1.00,
                 headline: 'Galaksi İmparatorluğunu Kurmaya Hazır Mısın?',
-                description: 'Milyonlarca oyuncunun katıldığı yeni sezon başladı. Tanıtım süresi tamamlandığında ödülünüz tanımlanır.',
+                description: 'Oyun tanıtım videosu oynatılıyor. Süre dolduğunda bakiyeniz anında tanımlanır.',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
                 targetUrl: '',
                 icon: 'gamepad-2'
             },
@@ -746,11 +760,12 @@ alter table sponsor_requests disable row level security;</textarea>
                 id: 'ad-3',
                 title: 'Bulut Depolama & VPN Kampanyası',
                 sponsor: 'ShieldNet',
-                category: 'Teknoloji',
+                category: 'Sponsorlu',
                 duration: 10,
                 reward: 0.50,
                 headline: 'Verilerinizi Askeri Düzeyde Şifreleyin',
                 description: 'Yüksek hızlı sunucular ile internette güvenle gezinin. Kısa tanıtım reklamı.',
+                videoUrl: '',
                 targetUrl: '',
                 icon: 'shield-check'
             }
@@ -845,6 +860,7 @@ alter table sponsor_requests disable row level security;</textarea>
                         reward: Number(a.reward),
                         headline: a.headline,
                         description: a.description,
+                        videoUrl: a.video_url || '',
                         targetUrl: a.target_url || '',
                         icon: 'sparkles'
                     }));
@@ -971,14 +987,36 @@ alter table sponsor_requests disable row level security;</textarea>
             `).join('');
         }
 
+        // Offerwall (Reklam Ağı) Alanını Render Et
+        function renderOfferwall() {
+            const container = document.getElementById('offerwall-container');
+            const badge = document.getElementById('offerwall-status-badge');
+            if (!container || !badge) return;
+
+            if (appState.offerwallUrl && appState.offerwallUrl.trim() !== '') {
+                badge.textContent = 'Canlı Bağlantı Aktif';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
+                container.className = 'rounded-xl bg-zinc-950 border border-zinc-800 overflow-hidden';
+                container.innerHTML = `<iframe src="${escapeHtml(appState.offerwallUrl.trim())}" class="w-full h-[540px] border-0" loading="lazy"></iframe>`;
+            } else {
+                badge.textContent = 'Demo Modu (Admin Panelinden Bağlanabilir)';
+                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
+                container.className = 'rounded-xl bg-zinc-950 border border-dashed border-zinc-800 p-6 text-center';
+                container.innerHTML = `
+                    <p class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
+                        Yönetici panelindeki <strong>"Reklam & Ağ Ayarları"</strong> sekmesinden reklam ağınızın verdiği <strong>Offerwall URL</strong> adresini girdiğinizde burada otomatik olarak canlı reklam duvarı açılır.
+                    </p>
+                `;
+            }
+        }
+
         // Adsterra Reklam Kodunu Render Et
         function renderAdsterraBanner() {
             const section = document.getElementById('adsterra-banner-section');
             const slot = document.getElementById('adsterra-code-slot');
             if (!section || !slot) return;
 
-            const code = (appState.adsterraCode || '').trim();
-            if (!code) {
+            if (!appState.adsterraCode || appState.adsterraCode.trim() === '') {
                 section.classList.add('hidden');
                 slot.innerHTML = '';
                 return;
@@ -987,14 +1025,12 @@ alter table sponsor_requests disable row level security;</textarea>
             section.classList.remove('hidden');
             slot.innerHTML = '';
             const temp = document.createElement('div');
-            temp.innerHTML = code;
+            temp.innerHTML = appState.adsterraCode;
             Array.from(temp.childNodes).forEach(node => {
                 if (node.nodeName === 'SCRIPT') {
                     const s = document.createElement('script');
                     Array.from(node.attributes).forEach(attr => s.setAttribute(attr.name, attr.value));
-                    if (node.textContent) {
-                        s.textContent = node.textContent;
-                    }
+                    if (node.textContent) s.textContent = node.textContent;
                     slot.appendChild(s);
                 } else {
                     slot.appendChild(node.cloneNode(true));
@@ -1002,23 +1038,14 @@ alter table sponsor_requests disable row level security;</textarea>
             });
         }
 
-        // Offerwall (Reklam Ağı) Alanını Güncelleme
-        function renderOfferwall() {
-            const container = document.getElementById('offerwall-container');
-            const badge = document.getElementById('offerwall-status-badge');
-            if (!container || !badge) return;
-
-            if (appState.offerwallUrl && appState.offerwallUrl.trim() !== '') {
-                badge.textContent = 'Canlı Ağ Bağlı';
-                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 self-start sm:self-auto';
-                container.className = 'rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950';
-                container.innerHTML = `<iframe src="${escapeHtml(appState.offerwallUrl)}" class="w-full h-[520px] border-0" loading="lazy"></iframe>`;
-            } else {
-                badge.textContent = 'Demo Modu (Admin Panelinden Bağlanabilir)';
-                badge.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 self-start sm:self-auto';
-                container.className = 'rounded-xl bg-zinc-950 border border-dashed border-zinc-800 p-6 text-center';
-                container.innerHTML = `<p class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">Yönetici panelindeki <strong>"Reklam & Ağ Ayarları"</strong> sekmesinden reklam ağınızın verdiği <strong>Offerwall URL</strong> adresini girdiğinizde burada otomatik olarak canlı reklam duvarı açılır.</p>`;
+        // Video URL'sini Embed/Oynatıcı HTML'ine Dönüştür
+        function buildVideoPlayerHtml(url) {
+            if (!url) return '';
+            const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&controls=0&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
             }
+            return `<video class="w-full h-full object-cover" src="${escapeHtml(url)}" autoplay muted playsinline loop></video>`;
         }
 
         // Reklam İzleme Başlat
@@ -1042,6 +1069,38 @@ alter table sponsor_requests disable row level security;</textarea>
             document.getElementById('modal-timer-badge').textContent = `${remainingSeconds} sn`;
             document.getElementById('modal-progress-bar').style.width = '0%';
             document.getElementById('modal-status-text').textContent = 'Reklam izleniyor...';
+
+            // Video Varsa Video Oynatıcıyı Aç
+            const videoWrapper = document.getElementById('modal-video-wrapper');
+            const videoContainer = document.getElementById('modal-video-container');
+            const campaignInfo = document.getElementById('modal-campaign-info');
+            if (ad.videoUrl && ad.videoUrl.trim() !== '') {
+                videoWrapper.classList.remove('hidden');
+                videoContainer.innerHTML = buildVideoPlayerHtml(ad.videoUrl.trim());
+                campaignInfo.classList.add('hidden');
+            } else {
+                videoWrapper.classList.add('hidden');
+                videoContainer.innerHTML = '';
+                campaignInfo.classList.remove('hidden');
+            }
+
+            // Modal İçine Adsterra Reklamını da Yükle
+            const modalAdSlot = document.getElementById('modal-adsterra-slot');
+            if (modalAdSlot && appState.adsterraCode) {
+                modalAdSlot.innerHTML = '';
+                const temp = document.createElement('div');
+                temp.innerHTML = appState.adsterraCode;
+                Array.from(temp.childNodes).forEach(node => {
+                    if (node.nodeName === 'SCRIPT') {
+                        const s = document.createElement('script');
+                        Array.from(node.attributes).forEach(attr => s.setAttribute(attr.name, attr.value));
+                        if (node.textContent) s.textContent = node.textContent;
+                        modalAdSlot.appendChild(s);
+                    } else {
+                        modalAdSlot.appendChild(node.cloneNode(true));
+                    }
+                });
+            }
 
             const claimBtn = document.getElementById('claim-reward-btn');
             claimBtn.disabled = true;
@@ -1080,6 +1139,8 @@ alter table sponsor_requests disable row level security;</textarea>
                 clearInterval(adTimerInterval);
                 showToast('Reklam süresi dolmadan kapatıldığı için ödül kazanılmadı.', 'warning');
             }
+            const videoContainer = document.getElementById('modal-video-container');
+            if (videoContainer) videoContainer.innerHTML = '';
             const modal = document.getElementById('ad-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1120,6 +1181,8 @@ alter table sponsor_requests disable row level security;</textarea>
             }
 
             showToast(`Tebrikler! ${formatCurrency(rewardAmount)} bakiyenize eklendi.`, 'success');
+            const videoContainer = document.getElementById('modal-video-container');
+            if (videoContainer) videoContainer.innerHTML = '';
             const modal = document.getElementById('ad-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1505,15 +1568,17 @@ alter table sponsor_requests disable row level security;</textarea>
 
         async function handleAdminAddAd(e) {
             e.preventDefault();
+            const videoUrlVal = document.getElementById('new-ad-video').value.trim();
             const newAd = {
                 id: 'ad-' + Date.now(),
                 title: document.getElementById('new-ad-title').value.trim(),
                 sponsor: document.getElementById('new-ad-sponsor').value.trim(),
-                category: 'Sponsorlu',
+                category: videoUrlVal ? 'Video Reklam' : 'Sponsorlu',
                 duration: parseInt(document.getElementById('new-ad-duration').value, 10) || 15,
                 reward: parseFloat(document.getElementById('new-ad-reward').value) || 0.50,
                 headline: document.getElementById('new-ad-title').value.trim(),
                 description: document.getElementById('new-ad-desc').value.trim(),
+                videoUrl: videoUrlVal,
                 targetUrl: document.getElementById('new-ad-link').value.trim(),
                 icon: 'sparkles'
             };
@@ -1539,7 +1604,7 @@ alter table sponsor_requests disable row level security;</textarea>
 
             e.target.reset();
             renderAll();
-            showToast('Yeni reklam yayına alındı.', 'success');
+            showToast('Yeni video/reklam yayına alındı.', 'success');
         }
 
         async function deleteAdminAd(id) {
