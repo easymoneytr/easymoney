@@ -165,7 +165,7 @@
                         <span class="text-xs text-zinc-400">Aktif Kampanya</span>
                         <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i>
                     </div>
-                    <span id="stat-active-ads" class="text-xl sm:text-2xl font-extrabold text-white mt-1">3</span>
+                    <span id="stat-active-ads" class="text-xl sm:text-2xl font-extrabold text-white mt-1">8</span>
                     <span class="text-[11px] text-zinc-500 mt-0.5">Anında ödüllü</span>
                 </div>
             </div>
@@ -541,7 +541,7 @@
                             <input id="new-ad-duration" type="number" min="5" max="120" required placeholder="Süre (Saniye, örn: 15)" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                             <input id="new-ad-reward" type="number" step="0.05" min="0.10" required placeholder="Kullanıcı Ödülü (₺, örn: 1.50)" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         </div>
-                        <input id="new-ad-video-url" type="url" placeholder="Video URL (MP4 veya YouTube linki — boş bırakılırsa varsayılan video oynar)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
+                        <input id="new-ad-video-url" type="url" placeholder="Video URL (MP4 veya YouTube linki — boş bırakılırsa otomatik farklı video atanır)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <input id="new-ad-url" type="url" required placeholder="Hedef Web Sitesi URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <input id="new-ad-desc" type="text" required placeholder="Kısa tanıtım açıklaması" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white">
                         <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer">
@@ -633,7 +633,19 @@ alter table sponsor_requests disable row level security;</pre>
          UYGULAMA MANTIĞI VE STATE YÖNETİMİ
     ====================================================================== -->
     <script>
-        // Genişletilmiş Sponsorlu Video Reklam Havuzu (İzlenenlerin Yerine Farklı Reklamlar Gelir)
+        // Her Reklam İçin Birbirinden Tamamen Farklı, Yüksek Hızlı CDN Video Havuzu
+        const DISTINCT_VIDEO_POOL = [
+            'https://assets.mixkit.co/videos/preview/mixkit-business-man-working-on-his-laptop-in-a-modern-office-4834-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-gamer-playing-video-games-in-a-dark-room-43536-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-server-room-with-blinking-lights-28718-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-woman-shopping-online-with-a-credit-card-at-home-4822-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-students-studying-together-in-a-library-4729-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-person-paying-with-a-credit-card-on-a-smartphone-4826-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-couple-watching-a-movie-at-home-with-popcorn-4754-large.mp4',
+            'https://assets.mixkit.co/videos/preview/mixkit-delivery-person-handing-a-package-to-a-customer-4815-large.mp4'
+        ];
+
+        // Genişletilmiş Sponsorlu Video Reklam Havuzu (Her Biri Farklı Videolu)
         const DEFAULT_ADS = [
             {
                 id: 'ad-1',
@@ -645,7 +657,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'Yeni Nesil Dijital Varlık Platformu ile Tanışın!',
                 description: 'Sıfır komisyon avantajı ve anında TL yatırma/çekme hızıyla güvenli işlem deneyimi.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[0]
             },
             {
                 id: 'ad-2',
@@ -657,7 +669,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'İmparatorluğunu Kur, Çevrimiçi Turnuvalara Katıl!',
                 description: 'Ücretsiz indir, başlangıç paketini al ve küresel sıralamada yerini kap.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[1]
             },
             {
                 id: 'ad-3',
@@ -669,7 +681,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'Tüm Cihazlarınızda %100 Şifreli İnternet Özgürlüğü',
                 description: 'Tek hesapla 5 cihazda yüksek hızlı VPN ve 2 TB şifreli bulut yedekleme.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[2]
             },
             {
                 id: 'ad-4',
@@ -681,7 +693,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'Sezonun En Çok Satan Akıllı Cihazlarında %40 Fırsat',
                 description: 'Aynı gün kargo ve 12 aya varan taksit avantajıyla hemen inceleyin.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[3]
             },
             {
                 id: 'ad-5',
@@ -693,7 +705,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'Canlı Derslerle 3 Ayda Akıcı İngilizce Konuşun',
                 description: 'Ücretsiz seviye tespit sınavına katılın ve ilk dersinizi hediye kazanın.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[4]
             },
             {
                 id: 'ad-6',
@@ -705,7 +717,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'Tüm Online Harcamalarınızda Anında %10 Nakit İade',
                 description: 'Aidatsız dijital kartınızı saniyeler içinde oluşturun, harcadıkça kazanın.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[5]
             },
             {
                 id: 'ad-7',
@@ -717,7 +729,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'İlk 14 Gün Ücretsiz Deneme ile Sınırsız Eğlence',
                 description: 'Reklamsız 4K Ultra HD kalitesinde binlerce yerli ve yabancı yapım cebinizde.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[6]
             },
             {
                 id: 'ad-8',
@@ -729,11 +741,11 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: 'İlk Siparişinize Özel ₺150 İndirim Kodu',
                 description: 'Dakikalar içinde kapınızda teslimat ve günlük taze ürün fırsatları.',
                 targetUrl: 'https://bicea.org/22/67180894a120891e1cd8e2a358d9254d',
-                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+                videoUrl: DISTINCT_VIDEO_POOL[7]
             }
         ];
 
-        // Akıllı Görev Duvarı (Smart Offerwall) Görevleri
+        // Akıllı Görev Duvarı (Smart Offerwall) Görevleri (Her Biri Farklı Videolu)
         const SMART_OFFERWALL_TASKS = [
             {
                 id: 'ow-task-1',
@@ -742,7 +754,8 @@ alter table sponsor_requests disable row level security;</pre>
                 title: 'Partner Kampanya Sayfasını Ziyaret Et & İncele',
                 description: 'Sponsor bağlantısını yeni sekmede açın ve sayfayı 15 saniye boyunca inceleyin.',
                 reward: 1.85,
-                duration: 15
+                duration: 15,
+                videoUrl: DISTINCT_VIDEO_POOL[3]
             },
             {
                 id: 'ow-task-2',
@@ -751,7 +764,8 @@ alter table sponsor_requests disable row level security;</pre>
                 title: 'Günün Öne Çıkan Uygulama / Ürün Teklifi',
                 description: 'Reklamveren tanıtım sayfasına göz atın ve geri sayım tamamlandığında ödülünüzü alın.',
                 reward: 2.50,
-                duration: 20
+                duration: 20,
+                videoUrl: DISTINCT_VIDEO_POOL[1]
             },
             {
                 id: 'ow-task-3',
@@ -760,7 +774,8 @@ alter table sponsor_requests disable row level security;</pre>
                 title: 'Ekstra Sponsor Gösterim & Keşif Görevi',
                 description: 'Partner ağımızdaki güncel fırsatı görüntüleyerek günlük kazancınızı artırın.',
                 reward: 1.40,
-                duration: 12
+                duration: 12,
+                videoUrl: DISTINCT_VIDEO_POOL[5]
             }
         ];
 
@@ -873,18 +888,24 @@ alter table sponsor_requests disable row level security;</pre>
             try {
                 const { data: adsData } = await supabaseClient.from('ads').select('*');
                 if (adsData && adsData.length > 0) {
-                    appState.ads = adsData.map(a => ({
-                        id: a.id,
-                        title: a.title,
-                        sponsor: a.sponsor,
-                        category: a.category,
-                        duration: a.duration,
-                        reward: Number(a.reward),
-                        headline: a.headline,
-                        description: a.description,
-                        targetUrl: a.target_url,
-                        videoUrl: a.video_url || DEFAULT_ADS[0].videoUrl
-                    }));
+                    appState.ads = adsData.map((a, idx) => {
+                        const rawUrl = a.video_url || '';
+                        const safeVideoUrl = (!rawUrl || rawUrl.includes('commondatastorage.googleapis.com'))
+                            ? DISTINCT_VIDEO_POOL[idx % DISTINCT_VIDEO_POOL.length]
+                            : rawUrl;
+                        return {
+                            id: a.id,
+                            title: a.title,
+                            sponsor: a.sponsor,
+                            category: a.category,
+                            duration: a.duration,
+                            reward: Number(a.reward),
+                            headline: a.headline,
+                            description: a.description,
+                            targetUrl: a.target_url,
+                            videoUrl: safeVideoUrl
+                        };
+                    });
                 }
 
                 const { data: sessionData } = await supabaseClient.auth.getSession();
@@ -931,7 +952,7 @@ alter table sponsor_requests disable row level security;</pre>
             }
         }
 
-        // Yerel Depolamadan Yükle & Kaydet
+        // Yerel Depolamadan Yükle & Kaydet (Eski Bozuk Google Video Linklerini Otomatik Yeniler)
         function loadState() {
             try {
                 const saved = localStorage.getItem('easymoney_platform_v2');
@@ -941,8 +962,20 @@ alter table sponsor_requests disable row level security;</pre>
                     if (!Array.isArray(appState.watchedAdIds)) {
                         appState.watchedAdIds = [];
                     }
-                    // Eski sürümde yalnızca 3 reklam kayıtlıysa yeni havuzdaki reklamları da ekle
-                    const existingIds = new Set((appState.ads || []).map(a => a.id));
+
+                    // Eski Google örnek video URL'lerini yeni farklı CDN videolarıyla değiştir
+                    appState.ads = (appState.ads || []).map((ad, index) => {
+                        const defMatch = DEFAULT_ADS.find(d => d.id === ad.id);
+                        if (!ad.videoUrl || ad.videoUrl.includes('commondatastorage.googleapis.com')) {
+                            return {
+                                ...ad,
+                                videoUrl: defMatch ? defMatch.videoUrl : DISTINCT_VIDEO_POOL[index % DISTINCT_VIDEO_POOL.length]
+                            };
+                        }
+                        return ad;
+                    });
+
+                    const existingIds = new Set(appState.ads.map(a => a.id));
                     DEFAULT_ADS.forEach(defAd => {
                         if (!existingIds.has(defAd.id)) {
                             appState.ads.push(defAd);
@@ -1213,7 +1246,7 @@ alter table sponsor_requests disable row level security;</pre>
                 headline: task.title,
                 description: task.description,
                 targetUrl: targetLink,
-                videoUrl: DEFAULT_ADS[0].videoUrl
+                videoUrl: task.videoUrl || DISTINCT_VIDEO_POOL[0]
             };
 
             document.getElementById('watch-ad-category').textContent = 'Offerwall • ' + task.badge;
@@ -1321,9 +1354,12 @@ alter table sponsor_requests disable row level security;</pre>
             if (ytEmbed) {
                 return `<iframe src="${ytEmbed}" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
             }
-            const videoSrc = ad.videoUrl || DEFAULT_ADS[0].videoUrl;
+            const adIndex = Math.max(0, (appState.ads || []).findIndex(a => a.id === ad.id));
+            const videoSrc = (ad.videoUrl && !ad.videoUrl.includes('commondatastorage.googleapis.com'))
+                ? ad.videoUrl
+                : DISTINCT_VIDEO_POOL[adIndex % DISTINCT_VIDEO_POOL.length];
             return `
-                <video id="active-ad-video" class="w-full h-full object-cover" src="${videoSrc}" autoplay muted loop playsinline preload="auto" onerror="handleAdVideoError(this)"></video>
+                <video id="active-ad-video" data-ad-index="${adIndex}" class="w-full h-full object-cover" src="${videoSrc}" autoplay muted loop playsinline preload="auto" onerror="handleAdVideoError(this)"></video>
                 <div id="video-fallback-banner" class="hidden w-full h-full bg-gradient-to-br from-emerald-950 via-zinc-900 to-zinc-950 flex flex-col items-center justify-center p-6 text-center space-y-2">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 animate-pulse">
                         <i data-lucide="sparkles" class="w-6 h-6"></i>
@@ -1341,7 +1377,6 @@ alter table sponsor_requests disable row level security;</pre>
             const playPromise = videoEl.play();
             if (playPromise !== undefined) {
                 playPromise.catch(() => {
-                    // Tarayıcı otomatik oynatmayı kısıtlarsa kullanıcı tıklaması için kontrolleri aç
                     videoEl.controls = true;
                 });
             }
@@ -1349,10 +1384,16 @@ alter table sponsor_requests disable row level security;</pre>
 
         function handleAdVideoError(videoEl) {
             if (!videoEl) return;
-            // İlk kaynak yüklenemezse yedek MP4 dene, o da başarısızsa animasyonlu sponsor ekranını göster
+            const adIdx = parseInt(videoEl.dataset.adIndex || '0', 10);
+            const fallbackPool = [
+                'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
+                'https://media.w3.org/2010/05/bunny/trailer.mp4',
+                'https://media.w3.org/2010/05/video/movie_300.mp4',
+                'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
+            ];
             if (!videoEl.dataset.triedFallback) {
                 videoEl.dataset.triedFallback = 'true';
-                videoEl.src = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+                videoEl.src = fallbackPool[adIdx % fallbackPool.length];
                 videoEl.load();
                 videoEl.play().catch(() => {});
             } else {
@@ -1414,7 +1455,8 @@ alter table sponsor_requests disable row level security;</pre>
             const duration = parseInt(document.getElementById('new-ad-duration').value, 10);
             const reward = parseFloat(document.getElementById('new-ad-reward').value);
             const url = document.getElementById('new-ad-url').value.trim();
-            const videoUrl = document.getElementById('new-ad-video-url').value.trim() || DEFAULT_ADS[0].videoUrl;
+            const randomPoolVideo = DISTINCT_VIDEO_POOL[appState.ads.length % DISTINCT_VIDEO_POOL.length];
+            const videoUrl = document.getElementById('new-ad-video-url').value.trim() || randomPoolVideo;
             const desc = document.getElementById('new-ad-desc').value.trim();
 
             const newAdObj = {
